@@ -135,7 +135,7 @@ if(APPLE)
 endif()
 
 if(WIN32)
-	target_compile_definitions(liblove_node PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+	target_compile_definitions(liblove_node PRIVATE WIN32_LEAN_AND_MEAN)
 	# Generate the Node-API import library from the bundled node-api-headers
 	# .def file with MSVC's lib.exe, avoiding node-gyp's ~/.node-gyp download.
 	set(NODE_API_DEF "${NODE_API_HEADERS_ROOT}/def/node_api.def")

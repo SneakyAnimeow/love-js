@@ -18,6 +18,23 @@
 
 #include <sstream>
 
+namespace love
+{
+namespace filesystem
+{
+
+// Required by src/modules/filesystem/physfs/File.cpp (previously defined in wrap_Filesystem.cpp).
+bool hack_setupWriteDirectory()
+{
+	auto *fs = love::Module::getInstance<Filesystem>(love::Module::M_FILESYSTEM);
+	if (fs != nullptr)
+		return fs->setupWriteDirectory();
+	return false;
+}
+
+} // namespace filesystem
+} // namespace love
+
 namespace lovejs
 {
 

@@ -18,6 +18,13 @@
  * 3. This notice may not be removed or altered from any source distribution.
  **/
 
+/*
+ * Modified for love-js (11.5-js, Node.js/TypeScript fork of LÖVE):
+ * Inline ogg_stream_check on MSVC where vcpkg's libogg DLL omits the symbol export.
+ * Modifications Copyright (c) 2026 SneakyAnimeow — MIT License (see LICENSE-MIT).
+ * This is an altered source version and is not the original LÖVE software.
+ */
+
 #include "OggDemuxer.h"
 
 namespace love
@@ -48,7 +55,11 @@ bool OggDemuxer::readPage(bool erroreof)
 	char *syncBuffer = nullptr;
 	while (ogg_sync_pageout(&sync, &page) != 1)
 	{
+#ifdef _MSC_VER
+		if (syncBuffer && !streamInited && (stream.body_data == nullptr))
+#else
 		if (syncBuffer && !streamInited && ogg_stream_check(&stream))
+#endif
 			throw love::Exception("Invalid stream");
 
 		syncBuffer = ogg_sync_buffer(&sync, 8192);
