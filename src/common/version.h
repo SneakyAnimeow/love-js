@@ -18,6 +18,13 @@
  * 3. This notice may not be removed or altered from any source distribution.
  **/
 
+/*
+ * Modified for love-js (11.5-js, Node.js/TypeScript fork of LOVE):
+ * Version marked as 11.5-js for Node-API / TypeScript distribution.
+ * Modifications Copyright (c) 2026 SneakyAnimeow — MIT License (see LICENSE-MIT).
+ * This is an altered source version and is not the original LOVE software.
+ */
+
 #ifndef LOVE_VERSION_H
 #define LOVE_VERSION_H
 
@@ -25,12 +32,12 @@ namespace love
 {
 
 // Version stuff.
-#define LOVE_VERSION_STRING "11.5"
+#define LOVE_VERSION_STRING "11.5-js"
 static const int VERSION_MAJOR = 11;
 static const int VERSION_MINOR = 5;
 static const int VERSION_REV = 0;
 static const char *VERSION = LOVE_VERSION_STRING;
-static const char *VERSION_COMPATIBILITY[] =  { VERSION, "11.0", "11.1", "11.2", "11.3", "11.4", 0 };
+static const char *VERSION_COMPATIBILITY[] =  { VERSION, "11.5", "11.0", "11.1", "11.2", "11.3", "11.4", 0 };
 static const char *VERSION_CODENAME = "Mysterious Mysteries";
 
 } // love

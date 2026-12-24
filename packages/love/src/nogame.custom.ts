@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 SneakyAnimeow
+ *
+ * This file is part of love-js and is licensed under the MIT License.
+ * See LICENSE-MIT for details.
+ */
+
 // Fallback "No Game" screen shown when LÖVE is launched without a game path.
 
 const TAU = Math.PI * 2;

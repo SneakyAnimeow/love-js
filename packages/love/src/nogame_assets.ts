@@ -1,3 +1,14 @@
+/**
+ * Copyright (c) 2026 SneakyAnimeow
+ *
+ * This file is part of love-js and is licensed under the MIT License.
+ * See LICENSE-MIT for details.
+ *
+ * Ported from LÖVE 11.5 Lua scripts, which are:
+ * Copyright (c) 2006-2024 LOVE Development Team
+ * Licensed under the zlib License (see license.txt).
+ */
+
 // Extracted 1:1 base64 PNG assets from love/src/scripts/nogame.lua (LÖVE 11.5)
 
 export const NOGAME_ASSETS = {

@@ -1,3 +1,14 @@
+/**
+ * Copyright (c) 2026 SneakyAnimeow
+ *
+ * This file is part of love-js and is licensed under the MIT License.
+ * See LICENSE-MIT for details.
+ *
+ * Ported from LÖVE 11.5 Lua scripts, which are:
+ * Copyright (c) 2006-2024 LOVE Development Team
+ * Licensed under the zlib License (see license.txt).
+ */
+
 // Port of love/src/modules/love/boot.lua
 
 import { spawn } from "node:child_process";

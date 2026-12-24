@@ -1,7 +1,16 @@
 {
   "name": "love-js",
-  "version": "0.1.0",
+  "version": "11.5.0-js",
   "private": true,
+  "license": "MIT AND Zlib",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SneakyAnimeow/love-js.git"
+  },
+  "homepage": "https://github.com/SneakyAnimeow/love-js#readme",
+  "bugs": {
+    "url": "https://github.com/SneakyAnimeow/love-js/issues"
+  },
   "type": "module",
   "workspaces": [
     "packages/*"

@@ -1,3 +1,5 @@
+// Copyright (c) 2026 SneakyAnimeow — MIT License (see LICENSE-MIT)
+
 import { describe, it, expect, beforeAll } from "vitest";
 import { execFileSync } from "node:child_process";
 import love from "../packages/love/src/index.ts";
@@ -335,7 +337,7 @@ describe("Phase 2: math, image, font, full graphics, and nogame", () => {
 
       const parsed = JSON.parse(out.split("\n").pop()!);
       expect(parsed.code).toBe(0);
-      expect(parsed.title).toMatch(/LÖVE 11\.5/i);
+      expect(parsed.title).toMatch(/LÖVE 11\.5-js/i);
     });
   });
 });

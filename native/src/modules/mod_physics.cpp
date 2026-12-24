@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 SneakyAnimeow
+ *
+ * This file is part of love-js and is licensed under the MIT License.
+ * See LICENSE-MIT for details.
+ */
+
 #include "physics_internal.h"
 
 #include <vector>

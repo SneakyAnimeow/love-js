@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 SneakyAnimeow
+ *
+ * This file is part of love-js and is licensed under the MIT License.
+ * See LICENSE-MIT for details.
+ */
+
 export type * from "./love-base.js";
 export type * from "./love-graphics-math.js";
 export type * from "./love-core-extra.js";

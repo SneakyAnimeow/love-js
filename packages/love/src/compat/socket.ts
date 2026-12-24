@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 SneakyAnimeow
+ *
+ * This file is part of love-js and is licensed under the MIT License.
+ * See LICENSE-MIT for details.
+ */
+
 // LuaSocket compatibility shim built on Node.js stdlib (`node:net`, `node:dgram`, `node:dns`).
 // Covers the most common LÖVE LuaSocket usages: `socket.gettime()`, `socket.sleep()`,
 // `socket.dns`, `socket.udp()`, and `socket.tcp()`.

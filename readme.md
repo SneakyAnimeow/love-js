@@ -1,147 +1,209 @@
-# love-js (LÖVE 11.5 on Node.js / TypeScript)
+# love-js 11.5-js (LÖVE 11.5 on Node.js / TypeScript)
 
-**love-js** replaces Lua/LuaJIT in LÖVE 11.5 with **JavaScript/TypeScript on Node.js** via a Lua-free C++ core (`LOVE_NO_LUA` / `liblove_core.a`) and a context-aware Node-API (`NAPI_VERSION=9`) native addon — preserving full LÖVE 11.5 feature parity across all 19 modules (`data`, `filesystem`, `timer`, `system`, `event`, `window`, `keyboard`, `mouse`, `joystick`, `touch`, `sound`, `audio`, `image`, `video`, `font`, `graphics`, `math`, `physics`, `thread`), bundled `enet`, LuaSocket/UTF-8 compatibility shims, `.love` ZIP archives, and TypeScript declarations.
+[![CI workflow](https://github.com/SneakyAnimeow/love-js/actions/workflows/main.yml/badge.svg)](https://github.com/SneakyAnimeow/love-js/actions/workflows/main.yml)
+[![Releases](https://img.shields.io/github/v/release/SneakyAnimeow/love-js?label=release)](https://github.com/SneakyAnimeow/love-js/releases)
+[![License: MIT + Zlib](https://img.shields.io/badge/license-MIT%20%2B%20Zlib-blue.svg)](#dual-licensing--attribution)
+[![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodejs&logoColor=white)](https://nodejs.org/)
+
+**love-js 11.5-js** is an altered fork of [LÖVE 11.5 (Mysterious Mysteries)](https://github.com/love2d/love) that replaces the Lua/LuaJIT scripting runtime with **JavaScript/TypeScript on Node.js**. The original LÖVE C++ engine is compiled as a Lua-free static core (`LOVE_NO_LUA` / `liblove_core.a`) and exposed to Node.js through a context-aware Node-API (`NAPI_VERSION=9`) native addon (`build/liblove_node.node`), while a TypeScript runtime layer ports LÖVE's boot, configuration, callback, event, shader, video, thread, and No Game logic to Node.js.
+
+The result is LÖVE 11.5 feature parity across all 19 engine modules, with Node.js's ecosystem (async/await, `setTimeout`, `fetch`, npm packages, `worker_threads`) available alongside the classic 60fps game loop.
+
+## Feature Parity
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| `love.data` | ✅ Full | `Data`/`ByteData`/`DataView`/`CompressedData`, `hash`, `compress`/`decompress`, `encode`/`decode`, and Lua 5.3-compatible `pack`/`unpack`/`getPackedSize`; zero-copy `getBuffer(): ArrayBuffer` |
+| `love.filesystem` | ✅ Full | PhysFS-backed virtual filesystem, save/identity directories, mounting, symlinks, `.love` ZIP archives, and a TypeScript/JavaScript module loader for game files |
+| `love.timer` | ✅ Full | `step`, `sleep`, `getDelta`, `getFPS`, `getAverageDelta`, `getTime` |
+| `love.system` | ✅ Full | OS/processor queries, clipboard, power info, `openURL`, vibration |
+| `love.event` | ✅ Full | Event queue, `push`/`pump`/`poll` generator, handlers, quit/restart, custom events, thread errors |
+| `love.window` | ✅ Full | SDL2 window creation/modes, fullscreen, DPI, icons, title, message boxes |
+| `love.keyboard` | ✅ Full | Key/scancode queries, key repeat, text input |
+| `love.mouse` | ✅ Full | Position, buttons, cursor system/image cursors, grab, visible, relative mode |
+| `love.joystick` | ✅ Full | Joystick/gamepad enumeration, axes, buttons, hats, vibration, mappings (LÖVE 1-based indices preserved) |
+| `love.touch` | ✅ Full | Touch press/move/release queries across touch devices |
+| `love.sound` | ✅ Full | `SoundData`, `Decoder`, WAV/OGG/MP3/ModPlug decoding via LÖVE's lullaby backend |
+| `love.audio` | ✅ Full | OpenAL sources, queueable sources, effects, filters, recording devices, spatial audio |
+| `love.image` | ✅ Full | `ImageData`/`CompressedImageData`, pixel mapping, PNG/JPEG/etc. encoding/decoding via LÖVE's image backend |
+| `love.video` | ✅ Full | Ogg Theora `VideoStream` and `love.graphics.newVideo` wrapper with audio sync |
+| `love.font` | ✅ Full | TrueType/FreeType rasterizers, BMFont rasterizers, fonts, glyph data, fallbacks |
+| `love.graphics` | ✅ Full | OpenGL renderer: Images, Canvases, Shaders (GLSL1/GLSL3/ESSL via LÖVE's shader wrapper), Meshes, SpriteBatches, Particles, Text, Fonts, Quads, Transforms, stencils, blend modes |
+| `love.math` | ✅ Full | RandomGenerator, Transform, BezierCurve, triangulation, noise, color/geometry helpers |
+| `love.physics` | ✅ Full | Box2D: Worlds, Bodies, Fixtures, Shapes (Circle/Polygon/Edge/Chain), all Joint types, contacts, ray casts, bounding-box queries |
+| `love.thread` | ✅ Full | Node.js `worker_threads` threads, shared C++ `Channel` registry, native `Object` transfer, `performAtomic`, `wait()` + `waitAsync()` |
+| **Bundled libenet** | ✅ Included | Native libenet exposed as `love/enet` (`import enet from "love/enet"`) |
+| **LuaSocket compat shim** | ✅ Included | `love/socket` (`gettime`, `sleep`, `dns`, `udp`, `tcp`) built on Node.js `net`/`dgram`/`dns` |
+| **UTF-8 compat shim** | ✅ Included | `love/utf8` with Lua 5.3 1-based byte-offset semantics (`char`, `codes`, `codepoint`, `len`, `offset`) |
+| **1:1 No Game screen** | ✅ Included | Original LÖVE 11.5 Duckloon No Game screen ported 1:1 (`packages/love/src/nogame.ts`) |
+| **TypeScript declarations** | ✅ Included | Complete strict `.d.ts` definitions for all 19 modules, `enet`, `socket`, and `utf8` |
+| **`.love` archives** | ✅ Included | Run, pack, and distribute `.love` ZIP archives; PhysFS + module loader read TS/JS directly from archives |
 
 ## Quick Start
 
-Requires **Node.js 22+**, **CMake 3.15+**, and LÖVE's C++ dependencies (on macOS: `brew install cmake sdl2 freetype openal-soft libogg libvorbis theora libmodplug mpg123 pkg-config`).
+Requires **Node.js 22+** and **CMake 3.15+** to build the native addon. See [Building from Source](#building-from-source) for platform dependencies.
 
 ```bash
 npm install
-npm run build        # compiles liblove_core.a + build/liblove_node.node (zero ~/.node-gyp cache)
+npm run build        # builds Lua-free liblove_core.a + build/liblove_node.node (zero ~/.node-gyp cache)
 npm run typecheck    # strict TypeScript check across all 19 module declarations & examples
-npm test             # runs full test suite (41 tests)
+npm test             # runs the full test suite (41 tests)
 ```
 
-### Running & Packaging Games
+### CLI Commands
+
+The CLI lives in `@love-js/cli` (`packages/cli`) and exposes the `love-js` binary:
 
 ```bash
 # Launch the 1:1 LÖVE 11.5 No Game screen
-node packages/cli/src/index.ts
+love-js
 
-# Run a TypeScript game folder or .love archive
-node packages/cli/src/index.ts ./examples/physics-playground
-node packages/cli/src/index.ts ./examples/hello-ts
+# Run a game folder or .love archive
+love-js ./examples/physics-playground
+love-js ./examples/hello-ts
+love-js ./my-game.love
 
-# Pack a TS/JS game into a .love zip archive
-node packages/cli/src/index.ts pack ./examples/physics-playground playground.love
+# Pass arguments through to the game (after the game path or --)
+love-js ./my-game -- --fullscreen
 
-# Build a portable self-contained bundle
-node packages/cli/src/index.ts build ./examples/physics-playground ./dist/playground
+# Pack a TS/JS game folder into a .love ZIP archive
+love-js pack ./examples/physics-playground playground.love
+
+# Build a portable self-contained bundle (archive + native addon + runtime + run.mjs launcher)
+love-js build ./examples/physics-playground ./dist/playground
+
+# Version and help
+love-js --version
+love-js --help
 ```
 
----
+Inside a source checkout you can run the same commands with `node packages/cli/src/index.ts`:
 
-## Original LÖVE README
+```bash
+node packages/cli/src/index.ts
+node packages/cli/src/index.ts ./examples/physics-playground
+node packages/cli/src/index.ts pack ./examples/physics-playground playground.love
+node packages/cli/src/index.ts build ./examples/physics-playground ./dist/playground
+node packages/cli/src/index.ts --version
+node packages/cli/src/index.ts --help
+```
 
-LÖVE is an *awesome* framework you can use to make 2D games in Lua. It's free, open-source, and works on Windows, macOS, Linux, Android, and iOS.
+## Minimal TypeScript Game
 
-[![Build Status: Windows](https://ci.appveyor.com/api/projects/status/chc0hdr08wv1d5c7?svg=true)](https://ci.appveyor.com/project/slime73/love)
-[![Build Status: Github CI](https://github.com/love2d/love/workflows/continuous-integration/badge.svg)](https://github.com/love2d/love/actions?query=workflow%3Acontinuous-integration)
+A game is a folder containing `conf.ts` (optional) and `main.ts` (or `main.js`). Named ESM exports are installed as LÖVE callbacks, and the classic `love.load = ...` style is also supported.
 
-Documentation
--------------
+`conf.ts`:
 
-We use our [wiki][wiki] for documentation.
-If you need further help, feel free to ask on our [forums][forums], our [Discord server][discord], or our [subreddit][subreddit].
+```ts
+import type { LoveConfig } from "love";
 
-Repository
-----------
+export function conf(t: LoveConfig): void {
+  t.title = "My love-js Game";
+  t.window!.width = 800;
+  t.window!.height = 600;
+  t.window!.resizable = true;
+  t.window!.vsync = 1;
+}
+```
 
-We use the 'main' branch for patch development of the current major release, and therefore it should not be considered stable.
-There may also be a branch for the next major version in development, which is named after that version.
+`main.ts`:
 
-We tag all our releases (since we started using mercurial and git), and have binary downloads available for them.
+```ts
+import love from "love";
 
-Experimental changes are developed in a separate [love-experiments][love-experiments] repository.
+let angle = 0;
 
-Builds
-------
+export async function load(): Promise<void> {
+  love.graphics.setBackgroundColor(0.08, 0.1, 0.16, 1);
+}
 
-Files for releases are in the [releases][releases] section on GitHub. [The site][site] has links to files and additional platform content for the latest release.
+export function update(dt: number): void {
+  angle += dt;
+}
 
-There are also unstable/nightly builds:
+export function draw(): void {
+  const [w, h] = love.graphics.getDimensions();
+  love.graphics.push();
+  love.graphics.translate(w / 2, h / 2);
+  love.graphics.rotate(angle);
+  love.graphics.setColor(0.25, 0.78, 0.96, 1);
+  love.graphics.rectangle("fill", -80, -80, 160, 160);
+  love.graphics.pop();
+}
 
-- Builds for some platforms are automatically created after each commit and are available through GitHub's CI interfaces.
-- For ubuntu linux they are in [ppa:bartbes/love-unstable][unstableppa]
-- For arch linux there's [love-git][aur] in the AUR.
+export function keypressed(key: string): void {
+  if (key === "escape") love.event.quit(0);
+}
+```
 
-Contributing
-------------
+See `examples/hello-ts` and `examples/physics-playground` for complete runnable games.
 
-The best places to contribute are through the issue tracker and the official Discord server or IRC channel.
+## Building from Source
 
-For code contributions, pull requests and patches are welcome. Be sure to read the [source code style guide][codestyle].
-Changes and new features typically get discussed in the issue tracker or on Discord or the forums before a pull request is made.
+The native build uses CMake directly (`native/CMakeLists.txt`) to compile LÖVE's C++ engine with `LOVE_CORE_ONLY=ON` / `LOVE_NO_LUA` into `liblove_core.a`, then links the Node-API addon (`NAPI_VERSION=9`, `node-addon-api`) into `build/liblove_node.node`.
 
-Compilation
------------
+**Zero global `~/.node-gyp` cache:** the build reads Node-API headers from the project-local `node_modules/node-api-headers` and `node_modules/node-addon-api` directories and uses Node-API (ABI-stable), so no `node-gyp` install step, no header download, and no `~/.node-gyp` cache are used.
 
-### Windows
-Follow the instructions at the [megasource][megasource] repository page.
+All platforms start with:
 
-### *nix
-Run `platform/unix/automagic` from the repository root, then run ./configure and make.
-
-	$ platform/unix/automagic
-	$ ./configure
-	$ make
-
-When using a source release, automagic has already been run, and the first step can be skipped.
+```bash
+npm install          # installs node-addon-api, node-api-headers, TypeScript, vitest
+npm run build        # configure + build native addon
+npm run typecheck
+npm test
+```
 
 ### macOS
-Download or clone [this repository][dependencies-apple] and copy, move, or symlink the `macOS/Frameworks` subfolder into love's `platform/xcode/macosx` folder.
 
-Then use the Xcode project found at `platform/xcode/love.xcodeproj` to build the `love-macosx` target.
+```bash
+brew install cmake sdl2 freetype openal-soft libogg libvorbis theora libmodplug mpg123 pkg-config
+npm install
+npm run build
+```
 
-### iOS
-Building for iOS requires macOS and Xcode.
+The build automatically prefers Homebrew's `openal-soft` over Apple's deprecated OpenAL framework.
 
-#### LÖVE 11.4 and newer
-Download the `love-apple-dependencies` zip file corresponding to the LÖVE version being used from the [Releases page][dependencies-ios],
-unzip it, and place the `iOS/libraries` subfolder into love's `platform/xcode/ios` folder.
+### Linux (Ubuntu / Debian)
 
-Or, download or clone [this repository][dependencies-apple] and copy, move, or symlink the `iOS/libraries` subfolder into love's `platform/xcode/ios` folder.
+```bash
+sudo apt-get update
+sudo apt-get install -y \
+  build-essential cmake pkg-config \
+  libsdl2-dev libfreetype-dev libopenal-dev \
+  libogg-dev libvorbis-dev libtheora-dev \
+  libmodplug-dev libmpg123-dev libgl1-mesa-dev
+npm install
+npm run build
+```
 
-Then use the Xcode project found at `platform/xcode/love.xcodeproj` to build the `love-ios` target.
+### Windows (MSVC + vcpkg)
 
-See `readme-iOS.rtf` for more information.
+Install dependencies with [vcpkg](https://vcpkg.io/) (x64):
 
-#### LÖVE 11.3 and older
-Download the `ios-libraries` zip file corresponding to the LÖVE version being used from the [Releases page][dependencies-ios],
-unzip it, and place the `include` and `libraries` subfolders into love's `platform/xcode/ios` folder.
+```powershell
+vcpkg install sdl2 freetype openal-soft libogg libvorbis libtheora libmodplug mpg123 zlib
+npm install
+cmake -S native -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo `
+  -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT\scripts\buildsystems\vcpkg.cmake" -A x64
+cmake --build build --config RelWithDebInfo --parallel
+```
 
-Then use the Xcode project found at `platform/xcode/love.xcodeproj` to build the `love-ios` target.
+> **Note:** upstream LÖVE's `CMakeLists.txt` still contains a guard that rejects plain MSVC builds without `MEGA`; the vcpkg toolchain supplies the dependencies above, but if your configuration hits that upstream guard, use the upstream megasource route or a MinGW-w64 CMake generator. Node-API headers remain project-local (`node_modules/node-api-headers` + `node_modules/node-addon-api`), so this path also needs no global `~/.node-gyp` cache.
 
-See `readme-iOS.rtf` for more information.
+## Migrating from Lua
 
-### Android
-Visit the [Android build repository][android-repository] for build instructions.
+Porting an existing LÖVE 11.5 game from Lua to TypeScript/JavaScript? Read **[docs/MIGRATING_FROM_LUA.md](docs/MIGRATING_FROM_LUA.md)** for practical guidance on entry points, multi-return tuples, array indexing, binary `Data` interop, the cooperative libuv loop, worker threads, networking/compat shims, shaders, and video.
 
-Dependencies
-------------
+For API semantics beyond the porting notes, the upstream LÖVE 11.5 documentation remains the reference:
 
-- SDL2
-- OpenGL 2.1+ / OpenGL ES 2+
-- OpenAL
-- Lua / LuaJIT / LLVM-lua
-- FreeType
-- ModPlug
-- mpg123
-- Vorbisfile
-- Theora
+- LÖVE wiki / API documentation: <https://love2d.org/wiki>
+- LÖVE 11.5 release / source: <https://github.com/love2d/love>
 
-[site]: https://love2d.org
-[wiki]: https://love2d.org/wiki
-[forums]: https://love2d.org/forums
-[discord]: https://discord.gg/rhUets9
-[subreddit]: https://www.reddit.com/r/love2d
-[dependencies-apple]: https://github.com/love2d/love-apple-dependencies
-[dependencies-ios]: https://github.com/love2d/love/releases
-[megasource]: https://github.com/love2d/megasource
-[unstableppa]: https://launchpad.net/~bartbes/+archive/love-unstable
-[aur]: https://aur.archlinux.org/packages/love-git
-[love-experiments]: https://github.com/slime73/love-experiments
-[codestyle]: https://love2d.org/wiki/Code_Style
-[android-repository]: https://github.com/love2d/love-android
-[releases]: https://github.com/love2d/love/releases
+## Dual Licensing & Attribution
+
+love-js is an **altered source version** of LÖVE 11.5 and is **not** the original LÖVE software.
+
+- **love-js additions and modifications** (including `native/`, `packages/`, `examples/`, `tests/`, `docs/`, `.github/workflows/`, `src/common/ScriptRef.h`, and all changes to upstream LÖVE files) are **MIT Licensed** — Copyright (c) 2026 SneakyAnimeow, see [`LICENSE-MIT`](LICENSE-MIT).
+- **Upstream LÖVE 11.5 C++ engine code** remains **zlib Licensed** — Copyright (c) 2006-2024 LOVE Development Team, see [`license.txt`](license.txt) for the full upstream license and third-party notices (ENet, FreeType, SDL2, OpenAL, Box2D, PhysFS, etc.).
+
+By using, modifying, or distributing love-js, you must preserve both license notices and clearly mark altered source versions as such.

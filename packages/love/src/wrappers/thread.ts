@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 SneakyAnimeow
+ *
+ * This file is part of love-js and is licensed under the MIT License.
+ * See LICENSE-MIT for details.
+ */
+
 // Node.js worker_threads implementation of love.thread.Thread
 // Shares the same C++ love::thread::Channel registry and love::Object Variant transfers
 // across the main thread and all worker threads via the context-aware liblove_node.node addon.

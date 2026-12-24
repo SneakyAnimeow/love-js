@@ -1,3 +1,14 @@
+/**
+ * Copyright (c) 2026 SneakyAnimeow
+ *
+ * This file is part of love-js and is licensed under the MIT License.
+ * See LICENSE-MIT for details.
+ *
+ * Ported from LÖVE 11.5 Lua scripts, which are:
+ * Copyright (c) 2006-2024 LOVE Development Team
+ * Licensed under the zlib License (see license.txt).
+ */
+
 // 1:1 TypeScript port of LÖVE 11.5's original No Game screen (love/src/scripts/nogame.lua)
 // Previous custom love-js No Game screen is backed up at ./nogame.custom.ts
 

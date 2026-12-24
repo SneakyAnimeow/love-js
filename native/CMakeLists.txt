@@ -1,3 +1,5 @@
+# Copyright (c) 2026 SneakyAnimeow — MIT License (see LICENSE-MIT)
+
 cmake_minimum_required(VERSION 3.15)
 project(lovejs_native LANGUAGES C CXX)
 
@@ -30,12 +32,42 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../src/common/Object.h")
 else()
 	set(LOVE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../love")
 endif()
+
+# Upstream LÖVE's CMakeLists.txt rejects plain MSVC builds unless MEGA is set,
+# even for LOVE_CORE_ONLY. Shadow MSVC just while configuring the Lua-free
+# static core so Windows can build with vcpkg dependencies, then restore it.
+set(LOVEJS_SHADOWED_MSVC FALSE)
+if(WIN32 AND MSVC)
+	set(LOVEJS_SHADOWED_MSVC TRUE)
+	set(MSVC OFF)
+endif()
 add_subdirectory("${LOVE_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/love_core_build")
+if(LOVEJS_SHADOWED_MSVC)
+	set(MSVC ON)
+
+	# The upstream configure picked glslang's Unix TLS backend while MSVC was
+	# shadowed; switch that target back to glslang's native Windows backend.
+	get_target_property(LOVEJS_GLSLANG_SOURCES love_3p_glslang SOURCES)
+	list(FILTER LOVEJS_GLSLANG_SOURCES EXCLUDE REGEX "OSDependent/Unix/ossource\\.cpp$")
+	list(APPEND LOVEJS_GLSLANG_SOURCES
+		"${LOVE_SOURCE_DIR}/src/libraries/glslang/glslang/OSDependent/Windows/main.cpp"
+		"${LOVE_SOURCE_DIR}/src/libraries/glslang/glslang/OSDependent/Windows/ossource.cpp"
+	)
+	set_property(TARGET love_3p_glslang PROPERTY SOURCES "${LOVEJS_GLSLANG_SOURCES}")
+endif()
 
 # Node-API headers directly from project-local node_modules (zero ~/.node-gyp cache)
 set(WORKSPACE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/..")
-set(NODE_API_HEADERS_DIR "${WORKSPACE_ROOT}/node_modules/node-api-headers/include")
-set(NODE_ADDON_API_DIR "${WORKSPACE_ROOT}/node_modules/node-addon-api")
+if(EXISTS "${WORKSPACE_ROOT}/node_modules/node-api-headers/include/node_api.h")
+	set(NODE_MODULES_DIR "${WORKSPACE_ROOT}/node_modules")
+elseif(EXISTS "${WORKSPACE_ROOT}/../node_modules/node-api-headers/include/node_api.h")
+	set(NODE_MODULES_DIR "${WORKSPACE_ROOT}/../node_modules")
+else()
+	set(NODE_MODULES_DIR "${WORKSPACE_ROOT}/node_modules")
+endif()
+set(NODE_API_HEADERS_ROOT "${NODE_MODULES_DIR}/node-api-headers")
+set(NODE_API_HEADERS_DIR "${NODE_API_HEADERS_ROOT}/include")
+set(NODE_ADDON_API_DIR "${NODE_MODULES_DIR}/node-addon-api")
 
 if(NOT EXISTS "${NODE_API_HEADERS_DIR}/node_api.h")
 	message(FATAL_ERROR "Missing node-api-headers at ${NODE_API_HEADERS_DIR}. Run 'npm install' first.")
@@ -92,7 +124,18 @@ set_target_properties(liblove_node PROPERTIES
 	SUFFIX ".node"
 	OUTPUT_NAME "liblove_node"
 	LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
+	RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
+	ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
 )
+# Multi-config generators (e.g. Visual Studio) otherwise append a config
+# subdirectory and put liblove_node.node under build/<Config>/.
+foreach(LOVEJS_CONFIG IN ITEMS DEBUG RELEASE RELWITHDEBINFO MINSIZEREL)
+	set_target_properties(liblove_node PROPERTIES
+		"LIBRARY_OUTPUT_DIRECTORY_${LOVEJS_CONFIG}" "${CMAKE_BINARY_DIR}"
+		"RUNTIME_OUTPUT_DIRECTORY_${LOVEJS_CONFIG}" "${CMAKE_BINARY_DIR}"
+		"ARCHIVE_OUTPUT_DIRECTORY_${LOVEJS_CONFIG}" "${CMAKE_BINARY_DIR}"
+	)
+endforeach()
 
 target_compile_definitions(liblove_node PRIVATE
 	NAPI_VERSION=9
@@ -110,4 +153,69 @@ target_link_libraries(liblove_node PRIVATE love_core)
 
 if(APPLE)
 	target_link_options(liblove_node PRIVATE "-undefined" "dynamic_lookup")
+endif()
+
+if(WIN32)
+	# Generate the Node-API import library from the bundled node-api-headers
+	# .def file with MSVC's lib.exe, avoiding node-gyp's ~/.node-gyp download.
+	set(NODE_API_DEF "${NODE_API_HEADERS_ROOT}/def/node_api.def")
+	if(NOT EXISTS "${NODE_API_DEF}")
+		message(FATAL_ERROR "Missing Node-API .def file at ${NODE_API_DEF}. Run 'npm install' first.")
+	endif()
+
+	if(MSVC)
+		set(LOVEJS_LIB_HINTS)
+		foreach(LOVEJS_TOOL_VAR CMAKE_AR CMAKE_LINKER CMAKE_CXX_COMPILER)
+			if(${LOVEJS_TOOL_VAR})
+				get_filename_component(LOVEJS_TOOL_DIR "${${LOVEJS_TOOL_VAR}}" DIRECTORY)
+				list(APPEND LOVEJS_LIB_HINTS "${LOVEJS_TOOL_DIR}")
+			endif()
+		endforeach()
+		file(GLOB LOVEJS_VS_LIB_CANDIDATES
+			"C:/Program Files/Microsoft Visual Studio/*/*/VC/Tools/MSVC/*/bin/Hostx64/x64/lib.exe"
+			"C:/Program Files (x86)/Microsoft Visual Studio/*/*/VC/Tools/MSVC/*/bin/Hostx64/x64/lib.exe"
+		)
+		list(APPEND LOVEJS_LIB_HINTS ${LOVEJS_VS_LIB_CANDIDATES})
+		find_program(LOVEJS_LIB_EXE NAMES lib.exe HINTS ${LOVEJS_LIB_HINTS})
+		if(NOT LOVEJS_LIB_EXE AND CMAKE_AR)
+			set(LOVEJS_LIB_EXE "${CMAKE_AR}")
+		endif()
+		if(NOT LOVEJS_LIB_EXE)
+			message(FATAL_ERROR "Could not find MSVC lib.exe to generate Node-API import library.")
+		endif()
+
+		if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+			if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(ARM64|arm64|aarch64)$")
+				set(NODE_API_MACHINE ARM64)
+			else()
+				set(NODE_API_MACHINE X64)
+			endif()
+		else()
+			if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(ARM|arm)")
+				set(NODE_API_MACHINE ARM)
+			else()
+				set(NODE_API_MACHINE X86)
+			endif()
+		endif()
+
+		set(NODE_API_IMPORT_LIB "${CMAKE_CURRENT_BINARY_DIR}/node_api.lib")
+		add_custom_command(
+			OUTPUT "${NODE_API_IMPORT_LIB}"
+			COMMAND "${LOVEJS_LIB_EXE}"
+				/NOLOGO
+				"/MACHINE:${NODE_API_MACHINE}"
+				"/DEF:${NODE_API_DEF}"
+				"/OUT:${NODE_API_IMPORT_LIB}"
+			DEPENDS "${NODE_API_DEF}"
+			COMMENT "Generating Node-API import library from node_api.def"
+			VERBATIM
+		)
+		add_custom_target(love_node_api_import_lib DEPENDS "${NODE_API_IMPORT_LIB}")
+		add_dependencies(liblove_node love_node_api_import_lib)
+		target_link_libraries(liblove_node PRIVATE "${NODE_API_IMPORT_LIB}")
+	endif()
+
+	# The upstream core's Windows system libraries aren't added while MSVC was
+	# shadowed during configure, so link them explicitly on the final module.
+	target_link_libraries(liblove_node PRIVATE opengl32 winmm ws2_32 dwmapi)
 endif()

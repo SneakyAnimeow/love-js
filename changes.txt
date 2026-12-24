@@ -1,3 +1,18 @@
+love-js 11.5-js [Mysterious Mysteries]
+--------------------------------------
+
+Fork release based on LOVE 11.5 [Mysterious Mysteries].
+
+* Replaced the Lua/LuaJIT scripting runtime with JavaScript/TypeScript on Node.js via a Lua-free C++ core (LOVE_CORE_ONLY / LOVE_NO_LUA, liblove_core.a) and a context-aware Node-API (NAPI_VERSION=9) native addon (build/liblove_node.node).
+* Preserved feature parity across all 19 LOVE modules: data, filesystem, timer, system, event, window, keyboard, mouse, joystick, touch, sound, audio, image, video, font, graphics, math, physics, and thread.
+* Added a PhysFS-backed TypeScript/JavaScript module loader with named ESM callback exports, classic global love callbacks, async love.load, and .love ZIP archive support.
+* Added multi-return value tuples, zero-copy Data ArrayBuffer views, and full strict TypeScript declarations for all modules.
+* Added a cooperative libuv event loop so timers, fetch, sockets, and worker threads run alongside the 60fps render loop.
+* Implemented love.thread on Node.js worker_threads with shared C++ Channels and native Objects, including wait() and waitAsync().
+* Bundled native libenet (love/enet) plus LuaSocket (love/socket) and Lua 5.3 UTF-8 (love/utf8) compatibility shims.
+* Added the love-js CLI with run, pack, build, --version, and --help commands, a portable bundle builder, and a 1:1 port of the original LOVE 11.5 Duckloon No Game screen.
+* Dual licensed: love-js additions and modifications are MIT Licensed (Copyright (c) 2026 SneakyAnimeow, see LICENSE-MIT); upstream LOVE 11.5 engine code remains zlib Licensed (Copyright (c) 2006-2024 LOVE Development Team, see license.txt).
+
 LOVE 11.5 [Mysterious Mysteries]
 --------------------------------
 

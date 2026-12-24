@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Copyright (c) 2026 SneakyAnimeow — MIT License (see LICENSE-MIT)
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, cpSync, writeFileSync, chmodSync, statSync, rmSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
@@ -9,8 +10,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const WORKSPACE_ROOT = resolve(__dirname, "../../..");
 
 function printHelp(): void {
-  const [major, minor, rev, codename] = love.getVersion();
-  console.log(`love-js — LÖVE ${major}.${minor}.${rev} (${codename}) on Node.js ${process.version}
+  const [, , , codename] = love.getVersion();
+  console.log(`love-js — LÖVE ${love._version} (${codename}) on Node.js ${process.version}
 
 Usage:
   love-js [path/to/game | game.love] [-- fused/game args...]
@@ -111,8 +112,8 @@ if (args.includes("--help") || args.includes("-h")) {
 }
 
 if (args.includes("--version") || args.includes("-v")) {
-  const [major, minor, rev, codename] = love.getVersion();
-  console.log(`LOVE ${major}.${minor}.${rev} (${codename}) [Node.js ${process.version}]`);
+  const [, , , codename] = love.getVersion();
+  console.log(`love-js ${love._version} (${codename}) [Node.js ${process.version}]`);
   process.exit(0);
 }
 

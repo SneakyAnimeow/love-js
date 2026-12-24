@@ -1,3 +1,5 @@
+// Copyright (c) 2026 SneakyAnimeow — MIT License (see LICENSE-MIT)
+
 #include <napi.h>
 
 #include "js_runtime.h"
@@ -31,12 +33,16 @@ static napi_value w_isVersionCompatible(napi_env rawEnv, napi_callback_info info
 {
 	return wrapNative(rawEnv, [&](Napi::Env env) -> napi_value {
 		Args args(rawEnv, info);
+		std::string rawVersion;
 		std::string version;
+		bool isString = args[0].IsString();
 
-		if (args[0].IsString())
+		if (isString)
 		{
-			version = args.checkString(0);
-			if (std::count(version.begin(), version.end(), '.') < 2)
+			rawVersion = args.checkString(0);
+			version = rawVersion;
+			if (version.find('-') == std::string::npos &&
+				std::count(version.begin(), version.end(), '.') < 2)
 				version.append(".0");
 		}
 		else
@@ -52,6 +58,16 @@ static napi_value w_isVersionCompatible(napi_env rawEnv, napi_callback_info info
 		for (int i = 0; love::VERSION_COMPATIBILITY[i] != nullptr; i++)
 		{
 			std::string v(love::VERSION_COMPATIBILITY[i]);
+
+			// Direct exact match first (e.g. "11.5-js" against "11.5-js").
+			if (isString && rawVersion == v)
+				return Napi::Boolean::New(env, true);
+
+			// Numeric dot-normalization fallback for versions without a hyphen.
+			if (isString && rawVersion.find('-') != std::string::npos)
+				continue;
+			if (v.find('-') != std::string::npos)
+				continue;
 			if (std::count(v.begin(), v.end(), '.') < 2)
 				v.append(".0");
 			if (version == v)

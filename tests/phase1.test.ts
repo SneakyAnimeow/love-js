@@ -1,3 +1,5 @@
+// Copyright (c) 2026 SneakyAnimeow — MIT License (see LICENSE-MIT)
+
 import { describe, it, expect, beforeAll } from "vitest";
 import { resolve } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -11,6 +13,14 @@ describe("Phase 1: Runtime Bridge & Tier 1 Modules", () => {
     love.openModule("system");
     love.openModule("event");
     love.filesystem.init(process.execPath);
+  });
+
+  describe("Versioning (11.5-js)", () => {
+    it("reports 11.5-js and is compatible with both 11.5-js and 11.5", () => {
+      expect(love._version).toBe("11.5-js");
+      expect(love.isVersionCompatible("11.5-js")).toBe(true);
+      expect(love.isVersionCompatible("11.5")).toBe(true);
+    });
   });
 
   describe("love.data & Object lifecycle", () => {

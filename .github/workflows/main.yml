@@ -1,130 +1,208 @@
 name: continuous-integration
-on: [push, pull_request]
+
+on:
+  push:
+    branches: [lovejs, main, 11.x]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  linux-os:
-    runs-on: ubuntu-20.04
+  linux-x64:
+    name: linux-x64
+    runs-on: ubuntu-24.04
     steps:
-    - name: Update APT
-      run: sudo apt-get update
-    - name: Install Dependencies
-      run: |
-        sudo apt-get install --assume-yes build-essential git make cmake autoconf automake \
-                                          libtool pkg-config libasound2-dev libpulse-dev libaudio-dev \
-                                          libjack-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
-                                          libxfixes-dev libxi-dev libxinerama-dev libxxf86vm-dev libxss-dev \
-                                          libgl1-mesa-dev libdbus-1-dev libudev-dev libgles2-mesa-dev \
-                                          libegl1-mesa-dev libibus-1.0-dev fcitx-libs-dev libsamplerate0-dev \
-                                          libsndio-dev libwayland-dev libxkbcommon-dev libdrm-dev libgbm-dev
-    - name: Checkout love-appimage-source
-      uses: actions/checkout@v3
-      with:
-        repository: love2d/love-appimage-source
-        ref: 11.x
-    - name: Checkout LÖVE
-      uses: actions/checkout@v3
-      with:
-        path: love2d-${{ github.sha }}
-    - name: Get Dependencies for AppImage
-      shell: python
-      env:
-        LOVE_BRANCH: ${{ github.sha }}
-      run: |
-        import os
-        for i in range(250):
-            if os.system(f"make getdeps LOVE_BRANCH={os.environ['LOVE_BRANCH']}") == 0:
-                raise SystemExit(0)
-        raise Exception("make getdeps failed")
-    - name: Build AppImage
-      run: make LOVE_BRANCH=${{ github.sha }}
-    - name: Print LuaJIT branch
-      run: git -C LuaJIT-v2.1 branch -v
-    - name: Artifact
-      uses: actions/upload-artifact@v3
-      with:
-        name: love-x86_64.AppImage
-        path: love-${{ github.sha }}.AppImage
-    - name: Artifact Debug Symbols
-      uses: actions/upload-artifact@v3
-      with:
-        name: love-x86_64-AppImage-debug
-        path: love-${{ github.sha }}.AppImage-debug.tar.gz
-  windows-os:
-    runs-on: windows-latest
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake pkg-config \
+            libsdl2-dev libfreetype-dev libopenal-dev libogg-dev \
+            libvorbis-dev libtheora-dev libmodplug-dev libmpg123-dev \
+            libgl1-mesa-dev xvfb
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Sync package-lock.json with workspace manifests
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build native addon
+        run: npm run build
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run tests
+        run: xvfb-run -a npm test
+
+      - name: Package artifact
+        run: |
+          set -euo pipefail
+          pkg="love-js-linux-x64"
+          rm -rf "dist/$pkg"
+          mkdir -p "dist/$pkg/build"
+          cp build/liblove_node.node "dist/$pkg/build/"
+          cp -R packages "dist/$pkg/packages"
+          cp package.json LICENSE-MIT license.txt readme.md "dist/$pkg/"
+          tar -C dist -czf "$pkg.tar.gz" "$pkg"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: love-js-linux-x64
+          path: love-js-linux-x64.tar.gz
+          if-no-files-found: error
+
+  macos:
+    name: macos-${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        platform: [Win32, x64]
+        include:
+          - os: macos-14
+            arch: arm64
+          - os: macos-13
+            arch: x64
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
     steps:
-    - name: Clone Megasource
-      uses: actions/checkout@v3
-      with:
-        path: megasource
-        repository: love2d/megasource
-        ref: 11.x
-    - name: Checkout
-      uses: actions/checkout@v3
-      with:
-        path: megasource/libs/love
-    - name: Configure
-      shell: cmd
-      env:
-        PLATFORM: ${{ matrix.platform }}
-      run: cmake -Bbuild -Hmegasource -T v142 -A %PLATFORM% -DCMAKE_INSTALL_PREFIX=%CD%\install
-    - name: Install
-      shell: cmd
-      run: cmake --build build --config Release --target install -j2
-    - name: Artifact
-      uses: actions/upload-artifact@v3
-      with:
-        name: love-windows-${{ matrix.platform }}
-        path: install
-    - name: Artifact JIT Modules
-      uses: actions/upload-artifact@v3
-      with:
-        name: love-windows-jitmodules-${{ matrix.platform }}
-        path: build/libs/LuaJIT/src/jit/*.lua
-  macOS:
-    runs-on: macos-latest
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: brew install cmake sdl2 freetype openal-soft libogg libvorbis theora libmodplug mpg123 pkg-config
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Sync package-lock.json with workspace manifests
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build native addon
+        run: npm run build
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run tests
+        run: npm test
+
+      - name: Package artifact
+        run: |
+          set -euo pipefail
+          pkg="love-js-macos-${{ matrix.arch }}"
+          rm -rf "dist/$pkg"
+          mkdir -p "dist/$pkg/build"
+          cp build/liblove_node.node "dist/$pkg/build/"
+          cp -R packages "dist/$pkg/packages"
+          cp package.json LICENSE-MIT license.txt readme.md "dist/$pkg/"
+          tar -C dist -czf "$pkg.tar.gz" "$pkg"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: love-js-macos-${{ matrix.arch }}
+          path: love-js-macos-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+
+  windows-x64:
+    name: windows-x64
+    runs-on: windows-2022
     steps:
-    - name: Checkout
-      uses: actions/checkout@v3
-    - name: Clone Dependencies
-      uses: actions/checkout@v3
-      with:
-        path: apple-dependencies
-        repository: love2d/love-apple-dependencies
-        ref: 11.x
-    - name: Move Dependencies
-      run:
-        mv apple-dependencies/macOS/Frameworks platform/xcode/macosx
-    - name: Build
-      run:
-        xcodebuild clean archive -project platform/xcode/love.xcodeproj -scheme love-macosx -configuration Release -archivePath love-macos.xcarchive
-    - name: Export Archive
-      run:
-        xcodebuild -exportArchive -archivePath love-macos.xcarchive -exportPath love-macos -exportOptionsPlist platform/xcode/macosx/macos-copy-app.plist
-    - name: Zip Archive
-      run:
-        ditto -c -k --sequesterRsrc --keepParent love-macos/love.app love-macos.zip 
-    - name: Artifact
-      uses: actions/upload-artifact@v3
-      with:
-        name: love-macos
-        path: love-macos.zip
-  iOS-Simulator:
-    runs-on: macos-latest
-    steps:
-    - name: Checkout
-      uses: actions/checkout@v3
-    - name: Clone Dependencies
-      uses: actions/checkout@v3
-      with:
-        path: apple-dependencies
-        repository: love2d/love-apple-dependencies
-        ref: 11.x
-    - name: Move Dependencies
-      run: |
-        mv apple-dependencies/iOS/libraries platform/xcode/ios
-    - name: Build
-      run:
-        xcodebuild -project platform/xcode/love.xcodeproj -scheme love-ios -configuration Release -destination 'platform=iOS Simulator,name=iPhone 11'
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Cache vcpkg packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            C:\vcpkg\installed
+            ${{ runner.temp }}\vcpkg-archives
+          key: vcpkg-windows-x64-sdl2-freetype-openal-ogg-vorbis-theora-modplug-mpg123-v1
+          restore-keys: |
+            vcpkg-windows-x64-
+
+      - name: Install vcpkg dependencies
+        shell: pwsh
+        run: |
+          $vcpkg = "C:\vcpkg\vcpkg.exe"
+          if (-not (Test-Path $vcpkg)) { throw "vcpkg not found at $vcpkg" }
+          $archiveDir = Join-Path "${{ runner.temp }}" "vcpkg-archives"
+          $env:VCPKG_DEFAULT_BINARY_CACHE = $archiveDir
+          New-Item -ItemType Directory -Force -Path $archiveDir | Out-Null
+          & $vcpkg install sdl2 freetype openal-soft libogg libvorbis libtheora libmodplug mpg123:x64-windows --triplet x64-windows
+
+      - name: Sync package-lock.json with workspace manifests
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Configure native addon
+        shell: pwsh
+        run: |
+          cmake -S native -B build -G "Visual Studio 17 2022" -A x64 `
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo `
+            -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake `
+            -DVCPKG_TARGET_TRIPLET=x64-windows
+
+      - name: Build native addon
+        shell: pwsh
+        run: cmake --build build --config RelWithDebInfo --parallel
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Copy runtime DLLs
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "build\liblove_node.node")) {
+            throw "Expected build/liblove_node.node was not produced"
+          }
+          Copy-Item C:\vcpkg\installed\x64-windows\bin\*.dll build -Force
+
+      - name: Package artifact
+        shell: pwsh
+        run: |
+          $pkg = "love-js-windows-x64"
+          if (Test-Path dist) { Remove-Item -Recurse -Force dist }
+          $stage = "dist\$pkg"
+          New-Item -ItemType Directory -Force -Path "$stage\build" | Out-Null
+          Copy-Item build\liblove_node.node "$stage\build\" -Force
+          Copy-Item build\*.dll "$stage\build\" -Force
+          Copy-Item packages "$stage\packages" -Recurse -Force
+          Copy-Item package.json, LICENSE-MIT, license.txt, readme.md $stage -Force
+          Compress-Archive -Path $stage -DestinationPath "$pkg.zip" -Force
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: love-js-windows-x64
+          path: love-js-windows-x64.zip
+          if-no-files-found: error

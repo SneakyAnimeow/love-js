@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 SneakyAnimeow
+ *
+ * This file is part of love-js and is licensed under the MIT License.
+ * See LICENSE-MIT for details.
+ */
+
 // Lua 5.3 / LÖVE `utf8` compatibility module for love-js.
 // Note: preserves 1-based byte-offset semantics matching Lua 5.3's utf8 library!
 

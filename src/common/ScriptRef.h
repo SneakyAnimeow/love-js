@@ -1,10 +1,9 @@
 /**
- * Copyright (c) 2006-2024 LOVE Development Team
+ * Copyright (c) 2026 SneakyAnimeow
  *
- * This software is provided 'as-is', without any express or implied
- * warranty.  In no event will the authors be held liable for any damages
- * arising from the use of this software.
- **/
+ * This file is part of love-js and is licensed under the MIT License.
+ * See LICENSE-MIT for details.
+ */
 
 #ifndef LOVE_SCRIPT_REF_H
 #define LOVE_SCRIPT_REF_H
