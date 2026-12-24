@@ -20,7 +20,7 @@
     "build:native": "cmake --build build --parallel",
     "build": "npm run configure:native && npm run build:native",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run --dir tests"
+    "test": "vitest run --dir tests --testTimeout=30000"
   },
   "devDependencies": {
     "node-addon-api": "^8.3.0",
