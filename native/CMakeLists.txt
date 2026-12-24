@@ -33,28 +33,7 @@ else()
 	set(LOVE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../love")
 endif()
 
-# Upstream LÖVE's CMakeLists.txt rejects plain MSVC builds unless MEGA is set,
-# even for LOVE_CORE_ONLY. Shadow MSVC just while configuring the Lua-free
-# static core so Windows can build with vcpkg dependencies, then restore it.
-set(LOVEJS_SHADOWED_MSVC FALSE)
-if(WIN32 AND MSVC)
-	set(LOVEJS_SHADOWED_MSVC TRUE)
-	set(MSVC OFF)
-endif()
 add_subdirectory("${LOVE_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/love_core_build")
-if(LOVEJS_SHADOWED_MSVC)
-	set(MSVC ON)
-
-	# The upstream configure picked glslang's Unix TLS backend while MSVC was
-	# shadowed; switch that target back to glslang's native Windows backend.
-	get_target_property(LOVEJS_GLSLANG_SOURCES love_3p_glslang SOURCES)
-	list(FILTER LOVEJS_GLSLANG_SOURCES EXCLUDE REGEX "OSDependent/Unix/ossource\\.cpp$")
-	list(APPEND LOVEJS_GLSLANG_SOURCES
-		"${LOVE_SOURCE_DIR}/src/libraries/glslang/glslang/OSDependent/Windows/main.cpp"
-		"${LOVE_SOURCE_DIR}/src/libraries/glslang/glslang/OSDependent/Windows/ossource.cpp"
-	)
-	set_property(TARGET love_3p_glslang PROPERTY SOURCES "${LOVEJS_GLSLANG_SOURCES}")
-endif()
 
 # Node-API headers directly from project-local node_modules (zero ~/.node-gyp cache)
 set(WORKSPACE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/..")

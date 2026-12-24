@@ -15,13 +15,16 @@ find_path(THEORA_INCLUDE_DIR
 	PATH_SUFFIXES include
 	PATHS ${THEORA_SEARCH_PATHS})
 
+# Modified for love-js (11.5-js): support Windows vcpkg library names (libtheora/libtheoradec).
+# Modifications Copyright (c) 2026 SneakyAnimeow — MIT License (see LICENSE-MIT).
+
 find_library(THEORA_LIBRARY
-	NAMES theora
+	NAMES theora libtheora
 	PATH_SUFFIXES lib
 	PATHS ${THEORA_SEARCH_PATHS})
 
 find_library(THEORADEC_LIBRARY
-	NAMES theoradec
+	NAMES theoradec libtheoradec
 	PATH_SUFFIXES lib
 	PATHS ${THEORA_SEARCH_PATHS})
 

@@ -188,7 +188,7 @@ if(MEGA)
 		# automatically.
 	endif()
 else()
-	if(MSVC)
+	if(MSVC AND NOT LOVE_CORE_ONLY)
 		message(FATAL_ERROR "
 It is currently only possible to build with megasource or (experimental) mingw on Windows.
 Please see https://github.com/love2d/megasource
@@ -212,8 +212,10 @@ Please see https://github.com/love2d/megasource
 	find_package(ZLIB REQUIRED)
 	find_package(Ogg REQUIRED)
 
-	# required for enet
-	add_definitions(-D HAS_SOCKLEN_T)
+	# required for enet on POSIX
+	if(NOT WIN32)
+		add_definitions(-D HAS_SOCKLEN_T)
+	endif()
 
 	set(LOVE_INCLUDE_DIRS
 		${SDL2_INCLUDE_DIRS}
@@ -235,6 +237,7 @@ Please see https://github.com/love2d/megasource
 		${THEORA_LIBRARY}
 		${THEORADEC_LIBRARY}
 		${VORBISFILE_LIBRARY}
+		${VORBIS_LIBRARY}
 		${OGG_LIBRARY}
 		${ZLIB_LIBRARY}
 	)
