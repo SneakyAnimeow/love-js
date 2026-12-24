@@ -18,6 +18,13 @@
  * 3. This notice may not be removed or altered from any source distribution.
  **/
 
+/*
+ * Modified for love-js (11.5-js, Node.js/TypeScript fork of LÖVE):
+ * Use mpg123_ssize_t on MSVC where POSIX ssize_t is undefined.
+ * Modifications Copyright (c) 2026 SneakyAnimeow — MIT License (see LICENSE-MIT).
+ * This is an altered source version and is not the original LÖVE software.
+ */
+
 #include "Mpg123Decoder.h"
 
 #include "common/Exception.h"
@@ -37,7 +44,13 @@ namespace lullaby
  * mpg123 callbacks for seekable streams.
  **/
 
-static ssize_t read_callback(void *udata, void *buffer, size_t count)
+#if defined(_MSC_VER)
+typedef mpg123_ssize_t love_mpg123_ssize_t;
+#else
+typedef ssize_t love_mpg123_ssize_t;
+#endif
+
+static love_mpg123_ssize_t read_callback(void *udata, void *buffer, size_t count)
 {
 	DecoderFile *file = (DecoderFile *) udata;
 
