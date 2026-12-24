@@ -514,7 +514,7 @@ static napi_value w_Source_getPosition(napi_env rawEnv, napi_callback_info info)
 	return wrapNative(rawEnv, [&](Napi::Env env) -> napi_value {
 		Args args(rawEnv, info);
 		Source *t = args.checkSelf<Source>();
-		float v[3];
+		float v[3] = { 0.0f, 0.0f, 0.0f };
 		t->getPosition(v);
 		return makeTuple(env, {
 			Napi::Number::New(env, v[0]),
@@ -541,7 +541,7 @@ static napi_value w_Source_getVelocity(napi_env rawEnv, napi_callback_info info)
 	return wrapNative(rawEnv, [&](Napi::Env env) -> napi_value {
 		Args args(rawEnv, info);
 		Source *t = args.checkSelf<Source>();
-		float v[3];
+		float v[3] = { 0.0f, 0.0f, 0.0f };
 		t->getVelocity(v);
 		return makeTuple(env, {
 			Napi::Number::New(env, v[0]),
@@ -568,7 +568,7 @@ static napi_value w_Source_getDirection(napi_env rawEnv, napi_callback_info info
 	return wrapNative(rawEnv, [&](Napi::Env env) -> napi_value {
 		Args args(rawEnv, info);
 		Source *t = args.checkSelf<Source>();
-		float v[3];
+		float v[3] = { 0.0f, 0.0f, 0.0f };
 		t->getDirection(v);
 		return makeTuple(env, {
 			Napi::Number::New(env, v[0]),
@@ -1316,7 +1316,7 @@ static napi_value w_setPosition(napi_env rawEnv, napi_callback_info info)
 static napi_value w_getPosition(napi_env rawEnv, napi_callback_info)
 {
 	return wrapNative(rawEnv, [&](Napi::Env env) -> napi_value {
-		float v[3];
+		float v[3] = { 0.0f, 0.0f, 0.0f };
 		audioInstance()->getPosition(v);
 		return makeTuple(env, {
 			Napi::Number::New(env, v[0]),
@@ -1340,7 +1340,7 @@ static napi_value w_setOrientation(napi_env rawEnv, napi_callback_info info)
 static napi_value w_getOrientation(napi_env rawEnv, napi_callback_info)
 {
 	return wrapNative(rawEnv, [&](Napi::Env env) -> napi_value {
-		float v[6];
+		float v[6] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
 		audioInstance()->getOrientation(v);
 		return makeTuple(env, {
 			Napi::Number::New(env, v[0]),
@@ -1367,7 +1367,7 @@ static napi_value w_setVelocity(napi_env rawEnv, napi_callback_info info)
 static napi_value w_getVelocity(napi_env rawEnv, napi_callback_info)
 {
 	return wrapNative(rawEnv, [&](Napi::Env env) -> napi_value {
-		float v[3];
+		float v[3] = { 0.0f, 0.0f, 0.0f };
 		audioInstance()->getVelocity(v);
 		return makeTuple(env, {
 			Napi::Number::New(env, v[0]),

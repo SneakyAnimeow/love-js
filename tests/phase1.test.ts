@@ -119,7 +119,13 @@ describe("Phase 1: Runtime Bridge & Tier 1 Modules", () => {
       const t1 = love.timer.getTime();
       expect(t1).toBeGreaterThan(t0);
 
-      expect(love.system.getOS()).toBe("OS X");
+      const expectedOS =
+        process.platform === "darwin"
+          ? "OS X"
+          : process.platform === "win32"
+            ? "Windows"
+            : "Linux";
+      expect(love.system.getOS()).toBe(expectedOS);
       expect(love.system.getProcessorCount()).toBeGreaterThan(0);
       const [state] = love.system.getPowerInfo();
       expect(typeof state).toBe("string");

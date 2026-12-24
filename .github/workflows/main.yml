@@ -45,6 +45,8 @@ jobs:
         run: npm run typecheck
 
       - name: Run tests
+        env:
+          ALSOFT_DRIVERS: "null"
         run: xvfb-run -a npm test
 
       - name: Package artifact
@@ -72,9 +74,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-15
             arch: arm64
-          - os: macos-13
+          - os: macos-15-intel
             arch: x64
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
@@ -105,6 +107,8 @@ jobs:
         run: npm run typecheck
 
       - name: Run tests
+        env:
+          ALSOFT_DRIVERS: "null"
         run: npm test
 
       - name: Package artifact
@@ -144,7 +148,7 @@ jobs:
           path: |
             C:\vcpkg\installed
             ${{ runner.temp }}\vcpkg-archives
-          key: vcpkg-windows-x64-sdl2-freetype-openal-ogg-vorbis-theora-modplug-mpg123-v1
+          key: vcpkg-windows-x64-sdl2-freetype-openal-ogg-vorbis-theora-modplug-mpg123-zlib-v2
           restore-keys: |
             vcpkg-windows-x64-
 
@@ -155,8 +159,21 @@ jobs:
           if (-not (Test-Path $vcpkg)) { throw "vcpkg not found at $vcpkg" }
           $archiveDir = Join-Path "${{ runner.temp }}" "vcpkg-archives"
           $env:VCPKG_DEFAULT_BINARY_CACHE = $archiveDir
+          $env:VCPKG_DISABLE_METRICS = "1"
+          $env:CMAKE_POLICY_VERSION_MINIMUM = "3.5"
           New-Item -ItemType Directory -Force -Path $archiveDir | Out-Null
-          & $vcpkg install sdl2 freetype openal-soft libogg libvorbis libtheora libmodplug mpg123:x64-windows --triplet x64-windows
+          & $vcpkg install sdl2 freetype openal-soft libogg libvorbis libtheora libmodplug mpg123 zlib --triplet x64-windows
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "=== vcpkg failed (exit $LASTEXITCODE); dumping error logs ==="
+            Get-ChildItem "C:\vcpkg\buildtrees\*\*-err.log", "C:\vcpkg\buildtrees\*\*-out.log" -ErrorAction SilentlyContinue |
+              Sort-Object LastWriteTime -Descending |
+              Select-Object -First 4 |
+              ForEach-Object {
+                Write-Host "----- $($_.FullName) -----"
+                Get-Content $_.FullName -Tail 80
+              }
+            exit $LASTEXITCODE
+          }
 
       - name: Sync package-lock.json with workspace manifests
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
