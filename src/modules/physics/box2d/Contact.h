@@ -23,7 +23,9 @@
 
 // LOVE
 #include "common/Object.h"
+#ifndef LOVE_NO_LUA
 #include "common/runtime.h"
+#endif
 #include "World.h"
 
 // Box2D
@@ -73,6 +75,9 @@ public:
 	 **/
 	bool isValid();
 
+	std::vector<b2Vec2> getPositions() const;
+	void getNormal(float &nx, float &ny) const;
+#ifndef LOVE_NO_LUA
 	/**
 	 * Gets the position of each point of contact.
 	 * @return The position along the x-axis.
@@ -86,6 +91,7 @@ public:
 	 * @return The y-component of the normal.
 	 **/
 	int getNormal(lua_State *L);
+#endif
 
 	/**
 	 * The mixed friction between the two fixtures at

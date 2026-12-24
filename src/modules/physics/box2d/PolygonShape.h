@@ -52,6 +52,8 @@ public:
 
 	virtual ~PolygonShape();
 
+	std::vector<b2Vec2> getPoints() const;
+#ifndef LOVE_NO_LUA
 	/**
 	 * Returns the transformed points of the polygon.
 	 * This function is useful for debug drawing and such.
@@ -59,6 +61,7 @@ public:
 	 * The result can be directly passed into love.graphics.polygon().
 	 **/
 	int getPoints(lua_State *L);
+#endif
 
 	/**
 	 * Validate convexity.

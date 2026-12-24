@@ -57,6 +57,27 @@ bool Contact::isValid()
 	return contact != NULL;
 }
 
+std::vector<b2Vec2> Contact::getPositions() const
+{
+	b2WorldManifold manifold;
+	contact->GetWorldManifold(&manifold);
+	int points = contact->GetManifold()->pointCount;
+	std::vector<b2Vec2> result;
+	result.reserve(points);
+	for (int i = 0; i < points; i++)
+		result.push_back(Physics::scaleUp(manifold.points[i]));
+	return result;
+}
+
+void Contact::getNormal(float &nx, float &ny) const
+{
+	b2WorldManifold manifold;
+	contact->GetWorldManifold(&manifold);
+	nx = manifold.normal.x;
+	ny = manifold.normal.y;
+}
+
+#ifndef LOVE_NO_LUA
 int Contact::getPositions(lua_State *L)
 {
 	love::luax_assert_argc(L, 1, 1);
@@ -81,6 +102,7 @@ int Contact::getNormal(lua_State *L)
 	lua_pushnumber(L, manifold.normal.y);
 	return 2;
 }
+#endif
 
 float Contact::getFriction() const
 {

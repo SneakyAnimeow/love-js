@@ -171,6 +171,31 @@ void Fixture::getFilterData(int *v)
 	v[2] = (int) f.groupIndex;
 }
 
+void Fixture::setCategoryBits(uint16 bits)
+{
+	b2Filter f = fixture->GetFilterData();
+	f.categoryBits = bits;
+	fixture->SetFilterData(f);
+}
+
+void Fixture::setMaskBits(uint16 bits)
+{
+	b2Filter f = fixture->GetFilterData();
+	f.maskBits = ~bits;
+	fixture->SetFilterData(f);
+}
+
+uint16 Fixture::getCategoryBits() const
+{
+	return fixture->GetFilterData().categoryBits;
+}
+
+uint16 Fixture::getMaskBits() const
+{
+	return ~(fixture->GetFilterData().maskBits);
+}
+
+#ifndef LOVE_NO_LUA
 int Fixture::setCategory(lua_State *L)
 {
 	b2Filter f = fixture->GetFilterData();
@@ -186,6 +211,7 @@ int Fixture::setMask(lua_State *L)
 	fixture->SetFilterData(f);
 	return 0;
 }
+#endif
 
 void Fixture::setGroupIndex(int index)
 {
@@ -200,6 +226,26 @@ int Fixture::getGroupIndex() const
 	return f.groupIndex;
 }
 
+#ifdef LOVE_NO_LUA
+void Fixture::setUserData(ScriptRef *ref)
+{
+	if (udata == nullptr)
+	{
+		udata = new fixtureudata();
+		fixture->SetUserData((void *) udata);
+	}
+
+	if (udata->ref != nullptr)
+		delete udata->ref;
+
+	udata->ref = ref;
+}
+
+ScriptRef *Fixture::getUserData() const
+{
+	return udata != nullptr ? udata->ref : nullptr;
+}
+#else
 int Fixture::getCategory(lua_State *L)
 {
 	return pushBits(L, fixture->GetFilterData().categoryBits);
@@ -282,12 +328,49 @@ int Fixture::getUserData(lua_State *L)
 
 	return 1;
 }
+#endif
 
 bool Fixture::testPoint(float x, float y) const
 {
 	return fixture->TestPoint(Physics::scaleDown(b2Vec2(x, y)));
 }
 
+bool Fixture::rayCast(float p1x, float p1y, float p2x, float p2y, float maxFraction, int childIndex, float &nx, float &ny, float &fraction) const
+{
+	b2RayCastInput input;
+	input.p1.Set(Physics::scaleDown(p1x), Physics::scaleDown(p1y));
+	input.p2.Set(Physics::scaleDown(p2x), Physics::scaleDown(p2y));
+	input.maxFraction = maxFraction;
+	b2RayCastOutput output;
+	if (!fixture->RayCast(&output, input, childIndex))
+		return false;
+	nx = output.normal.x;
+	ny = output.normal.y;
+	fraction = output.fraction;
+	return true;
+}
+
+void Fixture::getBoundingBox(int childIndex, float &lx, float &ly, float &ux, float &uy) const
+{
+	b2AABB box = Physics::scaleUp(fixture->GetAABB(childIndex));
+	lx = box.lowerBound.x;
+	ly = box.lowerBound.y;
+	ux = box.upperBound.x;
+	uy = box.upperBound.y;
+}
+
+void Fixture::getMassData(float &cx, float &cy, float &mass, float &inertia) const
+{
+	b2MassData data;
+	fixture->GetMassData(&data);
+	b2Vec2 center = Physics::scaleUp(data.center);
+	cx = center.x;
+	cy = center.y;
+	mass = data.mass;
+	inertia = data.I;
+}
+
+#ifndef LOVE_NO_LUA
 int Fixture::rayCast(lua_State *L) const
 {
 	float p1x = Physics::scaleDown((float)luaL_checknumber(L, 1));
@@ -333,6 +416,7 @@ int Fixture::getMassData(lua_State *L) const
 	lua_pushnumber(L, data.I);
 	return 4;
 }
+#endif
 
 void Fixture::destroy(bool implicit)
 {
@@ -353,7 +437,14 @@ void Fixture::destroy(bool implicit)
 
 	// Remove userdata reference to avoid it sticking around after GC
 	if (udata && udata->ref)
+	{
+#ifdef LOVE_NO_LUA
+		delete udata->ref;
+		udata->ref = nullptr;
+#else
 		udata->ref->unref();
+#endif
+	}
 
 	// Box2D fixture destroyed. Release its reference to the love Fixture.
 	this->release();

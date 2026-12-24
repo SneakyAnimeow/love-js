@@ -48,7 +48,10 @@ public:
 
 	/// Set/get the target linear offset, in frame A, in meters.
 	void setLinearOffset(float x, float y);
+	void getLinearOffset(float &x, float &y) const;
+#ifndef LOVE_NO_LUA
 	int getLinearOffset(lua_State *L) const;
+#endif
 
 	/// Set/get the target angular offset, in radians.
 	void setAngularOffset(float angularOffset);

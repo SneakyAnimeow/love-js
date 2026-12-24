@@ -101,6 +101,18 @@ bool EdgeShape::getPreviousVertex(float &x, float &y) const
 	return false;
 }
 
+void EdgeShape::getPoints(float &x1, float &y1, float &x2, float &y2) const
+{
+	b2EdgeShape *e = (b2EdgeShape *)shape;
+	b2Vec2 v1 = Physics::scaleUp(e->m_vertex1);
+	b2Vec2 v2 = Physics::scaleUp(e->m_vertex2);
+	x1 = v1.x;
+	y1 = v1.y;
+	x2 = v2.x;
+	y2 = v2.y;
+}
+
+#ifndef LOVE_NO_LUA
 int EdgeShape::getPoints(lua_State *L)
 {
 	b2EdgeShape *e = (b2EdgeShape *)shape;
@@ -113,6 +125,7 @@ int EdgeShape::getPoints(lua_State *L)
 	return 4;
 
 }
+#endif
 
 } // box2d
 } // physics

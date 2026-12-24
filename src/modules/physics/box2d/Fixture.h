@@ -26,7 +26,11 @@
 #include "physics/box2d/Body.h"
 #include "physics/box2d/Shape.h"
 #include "common/Object.h"
+#ifdef LOVE_NO_LUA
+#include "common/ScriptRef.h"
+#else
 #include "common/Reference.h"
+#endif
 
 // Box2D
 #include <Box2D/Box2D.h>
@@ -48,8 +52,12 @@ class World;
  **/
 struct fixtureudata
 {
+#ifdef LOVE_NO_LUA
+	ScriptRef *ref = nullptr;
+#else
 	// Reference to arbitrary data.
 	Reference *ref = nullptr;
+#endif
 };
 
 /**
@@ -119,6 +127,10 @@ public:
 	 **/
 	void getFilterData(int *v);
 
+#ifdef LOVE_NO_LUA
+	void setUserData(ScriptRef *ref);
+	ScriptRef *getUserData() const;
+#else
 	/**
 	 * This function stores an in-C reference to
 	 * arbitrary Lua data in the Box2D Fixture object.
@@ -130,6 +142,7 @@ public:
 	 * data is set, nil is returned.
 	 **/
 	int getUserData(lua_State *L);
+#endif
 
 	/**
 	 * Sets the friction of the Fixture.
@@ -174,13 +187,22 @@ public:
 	 **/
 	bool testPoint(float x, float y) const;
 
+	bool rayCast(float p1x, float p1y, float p2x, float p2y, float maxFraction, int childIndex, float &nx, float &ny, float &fraction) const;
+	void setCategoryBits(uint16 bits);
+	void setMaskBits(uint16 bits);
+	uint16 getCategoryBits() const;
+	uint16 getMaskBits() const;
+	void getBoundingBox(int childIndex, float &lx, float &ly, float &ux, float &uy) const;
+	void getMassData(float &cx, float &cy, float &mass, float &inertia) const;
+
+	void setGroupIndex(int index);
+	int getGroupIndex() const;
+
+#ifndef LOVE_NO_LUA
 	/**
 	 * Cast a ray against this Fixture.
 	 **/
 	int rayCast(lua_State *L) const;
-
-	void setGroupIndex(int index);
-	int getGroupIndex() const;
 
 	int setCategory(lua_State *L);
 	int setMask(lua_State *L);
@@ -201,6 +223,7 @@ public:
 	 * This operation may be expensive.
 	 **/
 	int getMassData(lua_State *L) const;
+#endif
 
 	/**
 	 * Destroys this fixture.

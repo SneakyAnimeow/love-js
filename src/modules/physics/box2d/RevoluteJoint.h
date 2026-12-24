@@ -131,12 +131,15 @@ public:
 	 **/
 	float getUpperLimit() const;
 
+	void getLimits(float &lower, float &upper) const;
+#ifndef LOVE_NO_LUA
 	/**
 	 * Gets the limits in degrees.
 	 * @returns The lower limit.
 	 * @returns The upper limit.
 	 **/
 	int getLimits(lua_State *L);
+#endif
 
 	/**
 	 * Gets the reference angle.

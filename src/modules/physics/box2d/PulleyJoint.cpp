@@ -50,6 +50,17 @@ PulleyJoint::~PulleyJoint()
 {
 }
 
+void PulleyJoint::getGroundAnchors(float &ax, float &ay, float &bx, float &by) const
+{
+	b2Vec2 a = Physics::scaleUp(joint->GetGroundAnchorA());
+	b2Vec2 b = Physics::scaleUp(joint->GetGroundAnchorB());
+	ax = a.x;
+	ay = a.y;
+	bx = b.x;
+	by = b.y;
+}
+
+#ifndef LOVE_NO_LUA
 int PulleyJoint::getGroundAnchors(lua_State *L)
 {
 	lua_pushnumber(L, Physics::scaleUp(joint->GetGroundAnchorA().x));
@@ -58,6 +69,7 @@ int PulleyJoint::getGroundAnchors(lua_State *L)
 	lua_pushnumber(L, Physics::scaleUp(joint->GetGroundAnchorB().y));
 	return 4;
 }
+#endif
 
 float PulleyJoint::getLengthA() const
 {

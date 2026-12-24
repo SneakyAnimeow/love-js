@@ -22,7 +22,11 @@
 #define LOVE_PHYSICS_BOX2D_JOINT_H
 
 // LOVE
+#ifdef LOVE_NO_LUA
+#include "common/ScriptRef.h"
+#else
 #include "common/runtime.h"
+#endif
 #include "physics/Joint.h"
 
 // Box2D
@@ -45,8 +49,12 @@ class World;
  **/
 struct jointudata
 {
+#ifdef LOVE_NO_LUA
+	ScriptRef *ref = nullptr;
+#else
     // Reference to arbitrary data.
     Reference *ref = nullptr;
+#endif
 };
 
 /**
@@ -87,6 +95,9 @@ public:
 	virtual Body *getBodyA() const;
 	virtual Body *getBodyB() const;
 
+	void getAnchors(float &ax, float &ay, float &bx, float &by) const;
+	void getReactionForce(float dt, float &fx, float &fy) const;
+#ifndef LOVE_NO_LUA
 	/**
 	 * Gets the anchor positions of the Joint in world
 	 * coordinates. This is useful for debugdrawing the joint.
@@ -97,6 +108,7 @@ public:
 	 * Gets the reaction force on body2 at the joint anchor.
 	 **/
 	int getReactionForce(lua_State *L);
+#endif
 
 	/**
 	 * Gets the reaction torque on body2.
@@ -107,6 +119,10 @@ public:
 
 	bool getCollideConnected() const;
 
+#ifdef LOVE_NO_LUA
+	void setUserData(ScriptRef *ref);
+	ScriptRef *getUserData() const;
+#else
 	/**
 	 * This function stores an in-C reference to arbitrary Lua data in the Box2D
 	 * Joint object.
@@ -117,6 +133,7 @@ public:
 	 * Gets the data set with setUserData. If no data is set, nil is returned.
 	 **/
 	int getUserData(lua_State *L);
+#endif
 
 	/**
 	 * Joints require pointers to a Box2D joint objects at

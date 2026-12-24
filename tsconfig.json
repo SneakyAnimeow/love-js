@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": false,
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "love": ["./packages/love/types/love.d.ts"],
+      "love/enet": ["./packages/love/types/enet.d.ts"],
+      "love/socket": ["./packages/love/types/socket.d.ts"],
+      "love/utf8": ["./packages/love/types/utf8.d.ts"]
+    }
+  },
+  "include": [
+    "packages/love/types/**/*.d.ts",
+    "examples/**/*.ts"
+  ]
+}

@@ -57,6 +57,8 @@ public:
 	void setPreviousVertex();
 	bool getPreviousVertex(float &x, float &y) const;
 
+	void getPoints(float &x1, float &y1, float &x2, float &y2) const;
+#ifndef LOVE_NO_LUA
 	/**
 	 * Returns the transformed points of the edge shape.
 	 * This function is useful for debug drawing and such.
@@ -64,6 +66,7 @@ public:
 	 * The result can be directly passed into love.graphics.line().
 	 **/
 	int getPoints(lua_State *L);
+#endif
 };
 
 } // box2d

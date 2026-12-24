@@ -88,6 +88,46 @@ bool Shape::testPoint(float x, float y, float r, float px, float py) const
 	return shape->TestPoint(transform, Physics::scaleDown(point));
 }
 
+bool Shape::rayCast(float p1x, float p1y, float p2x, float p2y, float maxFraction, float x, float y, float r, int childIndex, float &nx, float &ny, float &fraction) const
+{
+	b2RayCastInput input;
+	input.p1.Set(Physics::scaleDown(p1x), Physics::scaleDown(p1y));
+	input.p2.Set(Physics::scaleDown(p2x), Physics::scaleDown(p2y));
+	input.maxFraction = maxFraction;
+	b2Transform transform(Physics::scaleDown(b2Vec2(x, y)), b2Rot(r));
+	b2RayCastOutput output;
+	if (!shape->RayCast(&output, input, transform, childIndex))
+		return false;
+	nx = output.normal.x;
+	ny = output.normal.y;
+	fraction = output.fraction;
+	return true;
+}
+
+void Shape::computeAABB(float x, float y, float r, int childIndex, float &lx, float &ly, float &ux, float &uy) const
+{
+	b2Transform transform(Physics::scaleDown(b2Vec2(x, y)), b2Rot(r));
+	b2AABB box;
+	shape->ComputeAABB(&box, transform, childIndex);
+	box = Physics::scaleUp(box);
+	lx = box.lowerBound.x;
+	ly = box.lowerBound.y;
+	ux = box.upperBound.x;
+	uy = box.upperBound.y;
+}
+
+void Shape::computeMass(float density, float &cx, float &cy, float &mass, float &inertia) const
+{
+	b2MassData data;
+	shape->ComputeMass(&data, density);
+	b2Vec2 center = Physics::scaleUp(data.center);
+	cx = center.x;
+	cy = center.y;
+	mass = data.mass;
+	inertia = Physics::scaleUp(Physics::scaleUp(data.I));
+}
+
+#ifndef LOVE_NO_LUA
 int Shape::rayCast(lua_State *L) const
 {
 	float p1x = Physics::scaleDown((float)luaL_checknumber(L, 1));
@@ -142,6 +182,7 @@ int Shape::computeMass(lua_State *L) const
 	lua_pushnumber(L, Physics::scaleUp(Physics::scaleUp(data.I)));
 	return 4;
 }
+#endif
 
 } // box2d
 } // physics

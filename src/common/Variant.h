@@ -21,9 +21,11 @@
 #ifndef LOVE_VARIANT_H
 #define LOVE_VARIANT_H
 
-#include "common/runtime.h"
 #include "common/Object.h"
 #include "common/int.h"
+#ifndef LOVE_NO_LUA
+#include "common/runtime.h"
+#endif
 
 #include <cstring>
 #include <string>
@@ -83,13 +85,19 @@ public:
 		std::vector<std::pair<Variant, Variant>> *table;
 	};
 
+	struct ObjectProxy
+	{
+		love::Type *type;
+		love::Object *object;
+	};
+
 	union Data
 	{
 		bool boolean;
 		double number;
 		SharedString *string;
 		void *userdata;
-		Proxy objectproxy;
+		ObjectProxy objectproxy;
 		SharedTable *table;
 		struct
 		{
@@ -112,11 +120,15 @@ public:
 
 	Variant &operator = (const Variant &v);
 
+	static Variant unknown();
+
 	Type getType() const { return type; }
 	const Data &getData() const { return data; }
 
+#ifndef LOVE_NO_LUA
 	static Variant fromLua(lua_State *L, int n, std::set<const void*> *tableSet = nullptr);
 	void toLua(lua_State *L) const;
+#endif
 
 private:
 

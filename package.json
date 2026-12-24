@@ -1,0 +1,22 @@
+{
+  "name": "love-js",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "configure:native": "cmake -S native -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo",
+    "build:native": "cmake --build build --parallel",
+    "build": "npm run configure:native && npm run build:native",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --dir tests"
+  },
+  "devDependencies": {
+    "node-addon-api": "^8.3.0",
+    "node-api-headers": "^1.4.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.1.0"
+  }
+}

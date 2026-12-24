@@ -22,7 +22,9 @@
 
 // LOVE
 #include "common/math.h"
+#ifndef LOVE_NO_LUA
 #include "wrap_Body.h"
+#endif
 
 namespace love
 {
@@ -100,6 +102,57 @@ EdgeShape *Physics::newEdgeShape(float x1, float y1, float x2, float y2)
 	return new EdgeShape(s);
 }
 
+PolygonShape *Physics::newPolygonShape(const std::vector<b2Vec2> &points)
+{
+	int vcount = (int) points.size();
+	if (vcount < 3)
+		throw love::Exception("Expected a minimum of 3 vertices, got %d.", vcount);
+	else if (vcount > b2_maxPolygonVertices)
+		throw love::Exception("Expected a maximum of %d vertices, got %d.", b2_maxPolygonVertices, vcount);
+
+	b2Vec2 vecs[b2_maxPolygonVertices];
+	for (int i = 0; i < vcount; i++)
+		vecs[i] = Physics::scaleDown(points[i]);
+
+	b2PolygonShape *s = new b2PolygonShape();
+	try
+	{
+		s->Set(vecs, vcount);
+	}
+	catch (love::Exception &)
+	{
+		delete s;
+		throw;
+	}
+
+	return new PolygonShape(s);
+}
+
+ChainShape *Physics::newChainShape(bool loop, const std::vector<b2Vec2> &points)
+{
+	int vcount = (int) points.size();
+	std::vector<b2Vec2> vecs(vcount);
+	for (int i = 0; i < vcount; i++)
+		vecs[i] = Physics::scaleDown(points[i]);
+
+	b2ChainShape *s = new b2ChainShape();
+	try
+	{
+		if (loop)
+			s->CreateLoop(vecs.data(), vcount);
+		else
+			s->CreateChain(vecs.data(), vcount);
+	}
+	catch (love::Exception &)
+	{
+		delete s;
+		throw;
+	}
+
+	return new ChainShape(s);
+}
+
+#ifndef LOVE_NO_LUA
 int Physics::newPolygonShape(lua_State *L)
 {
 	int argc = lua_gettop(L);
@@ -222,6 +275,7 @@ int Physics::newChainShape(lua_State *L)
 	c->release();
 	return 1;
 }
+#endif
 
 DistanceJoint *Physics::newDistanceJoint(Body *body1, Body *body2, float x1, float y1, float x2, float y2, bool collideConnected)
 {
@@ -304,6 +358,31 @@ Fixture *Physics::newFixture(Body *body, Shape *shape, float density)
 	return new Fixture(body, shape, density);
 }
 
+void Physics::getDistance(Fixture *fixtureA, Fixture *fixtureB, float &distance, float &x1, float &y1, float &x2, float &y2) const
+{
+	b2DistanceProxy pA, pB;
+	b2DistanceInput i;
+	b2DistanceOutput o;
+	b2SimplexCache c;
+	c.count = 0;
+
+	pA.Set(fixtureA->fixture->GetShape(), 0);
+	pB.Set(fixtureB->fixture->GetShape(), 0);
+	i.proxyA = pA;
+	i.proxyB = pB;
+	i.transformA = fixtureA->fixture->GetBody()->GetTransform();
+	i.transformB = fixtureB->fixture->GetBody()->GetTransform();
+	i.useRadii = true;
+	b2Distance(&o, &c, &i);
+
+	distance = Physics::scaleUp(o.distance);
+	x1 = Physics::scaleUp(o.pointA.x);
+	y1 = Physics::scaleUp(o.pointA.y);
+	x2 = Physics::scaleUp(o.pointB.x);
+	y2 = Physics::scaleUp(o.pointB.y);
+}
+
+#ifndef LOVE_NO_LUA
 int Physics::getDistance(lua_State *L)
 {
 	Fixture *fixtureA = luax_checktype<Fixture>(L, 1);
@@ -332,6 +411,7 @@ int Physics::getDistance(lua_State *L)
 	lua_pushnumber(L, Physics::scaleUp(o.pointB.y));
 	return 5;
 }
+#endif
 
 void Physics::setMeter(float scale)
 {

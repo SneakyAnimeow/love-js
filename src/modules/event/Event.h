@@ -46,8 +46,10 @@ public:
 	Message(const std::string &name, const std::vector<Variant> &vargs = {});
 	~Message();
 
+#ifndef LOVE_NO_LUA
 	int toLua(lua_State *L);
 	static Message *fromLua(lua_State *L, int n);
+#endif
 
 	const std::string name;
 	const std::vector<Variant> args;

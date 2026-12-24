@@ -24,10 +24,11 @@
 #include "Shape.h"
 #include "Contact.h"
 #include "Physics.h"
+#ifndef LOVE_NO_LUA
 #include "common/Reference.h"
-
 // Needed for World::getJoints. It should be moved to wrapper code...
 #include "wrap_Joint.h"
+#endif
 
 namespace love
 {
@@ -38,6 +39,144 @@ namespace box2d
 
 love::Type World::type("World", &Object::type);
 
+#ifdef LOVE_NO_LUA
+World::ContactCallback::ContactCallback(World *world)
+	: ref(nullptr)
+	, world(world)
+{
+}
+
+World::ContactCallback::~ContactCallback()
+{
+	reset();
+}
+
+void World::ContactCallback::reset()
+{
+	delete ref;
+	ref = nullptr;
+	fn = nullptr;
+}
+
+void World::ContactCallback::process(b2Contact *contact, const b2ContactImpulse *impulse)
+{
+	if (!fn)
+		return;
+
+	Fixture *a = (Fixture *) world->findObject(contact->GetFixtureA());
+	if (a == nullptr)
+		throw love::Exception("A fixture has escaped Memoizer!");
+
+	Fixture *b = (Fixture *) world->findObject(contact->GetFixtureB());
+	if (b == nullptr)
+		throw love::Exception("A fixture has escaped Memoizer!");
+
+	Contact *cobj = (Contact *) world->findObject(contact);
+	if (!cobj)
+		cobj = new Contact(world, contact);
+	else
+		cobj->retain();
+
+	float normalImpulses[b2_maxManifoldPoints] = {};
+	float tangentImpulses[b2_maxManifoldPoints] = {};
+	int count = 0;
+	if (impulse)
+	{
+		count = impulse->count;
+		for (int c = 0; c < count; c++)
+		{
+			normalImpulses[c] = Physics::scaleUp(impulse->normalImpulses[c]);
+			tangentImpulses[c] = Physics::scaleUp(impulse->tangentImpulses[c]);
+		}
+	}
+
+	try
+	{
+		fn(a, b, cobj, impulse ? normalImpulses : nullptr, impulse ? tangentImpulses : nullptr, count);
+	}
+	catch (...)
+	{
+		cobj->release();
+		throw;
+	}
+	cobj->release();
+}
+
+World::ContactFilter::ContactFilter()
+	: ref(nullptr)
+{
+}
+
+World::ContactFilter::~ContactFilter()
+{
+	reset();
+}
+
+void World::ContactFilter::reset()
+{
+	delete ref;
+	ref = nullptr;
+	fn = nullptr;
+}
+
+bool World::ContactFilter::process(Fixture *a, Fixture *b)
+{
+	int filterA[3], filterB[3];
+	a->getFilterData(filterA);
+	b->getFilterData(filterB);
+
+	if (filterA[2] != 0 && filterA[2] == filterB[2])
+		return filterA[2] > 0;
+
+	if ((filterA[1] & filterB[0]) == 0 || (filterB[1] & filterA[0]) == 0)
+		return false;
+
+	if (fn)
+		return fn(a, b);
+	return true;
+}
+
+World::QueryCallback::QueryCallback(World *world, const QueryCallbackFn &fn)
+	: world(world)
+	, fn(fn)
+{
+}
+
+World::QueryCallback::~QueryCallback()
+{
+}
+
+bool World::QueryCallback::ReportFixture(b2Fixture *fixture)
+{
+	if (!fn)
+		return true;
+	Fixture *f = (Fixture *) world->findObject(fixture);
+	if (!f)
+		throw love::Exception("A fixture has escaped Memoizer!");
+	return fn(f);
+}
+
+World::RayCastCallback::RayCastCallback(World *world, const RayCastCallbackFn &fn)
+	: world(world)
+	, fn(fn)
+{
+}
+
+World::RayCastCallback::~RayCastCallback()
+{
+}
+
+float32 World::RayCastCallback::ReportFixture(b2Fixture *fixture, const b2Vec2 &point, const b2Vec2 &normal, float32 fraction)
+{
+	if (!fn)
+		return 0;
+	Fixture *f = (Fixture *) world->findObject(fixture);
+	if (!f)
+		throw love::Exception("A fixture has escaped Memoizer!");
+	b2Vec2 scaledPoint = Physics::scaleUp(point);
+	return fn(f, scaledPoint.x, scaledPoint.y, normal.x, normal.y, fraction);
+}
+#else
 World::ContactCallback::ContactCallback(World *world)
 	: ref(nullptr)
 	, L(nullptr)
@@ -208,6 +347,7 @@ float32 World::RayCastCallback::ReportFixture(b2Fixture *fixture, const b2Vec2 &
 
 	return 0;
 }
+#endif // LOVE_NO_LUA
 
 void World::SayGoodbye(b2Fixture *fixture)
 {
@@ -341,6 +481,47 @@ bool World::isValid() const
 	return world != nullptr;
 }
 
+#ifdef LOVE_NO_LUA
+void World::setCallbacks(ScriptRef *beginRef, ContactCallbackFn beginFn,
+                         ScriptRef *endRef, ContactCallbackFn endFn,
+                         ScriptRef *presolveRef, ContactCallbackFn presolveFn,
+                         ScriptRef *postsolveRef, ContactCallbackFn postsolveFn)
+{
+	begin.reset();
+	end.reset();
+	presolve.reset();
+	postsolve.reset();
+
+	begin.ref = beginRef;
+	begin.fn = std::move(beginFn);
+	end.ref = endRef;
+	end.fn = std::move(endFn);
+	presolve.ref = presolveRef;
+	presolve.fn = std::move(presolveFn);
+	postsolve.ref = postsolveRef;
+	postsolve.fn = std::move(postsolveFn);
+}
+
+void World::getCallbackRefs(ScriptRef *&beginRef, ScriptRef *&endRef, ScriptRef *&presolveRef, ScriptRef *&postsolveRef) const
+{
+	beginRef = begin.ref;
+	endRef = end.ref;
+	presolveRef = presolve.ref;
+	postsolveRef = postsolve.ref;
+}
+
+void World::setContactFilter(ScriptRef *filterRef, ContactFilterFn filterFn)
+{
+	filter.reset();
+	filter.ref = filterRef;
+	filter.fn = std::move(filterFn);
+}
+
+ScriptRef *World::getContactFilterRef() const
+{
+	return filter.ref;
+}
+#else
 int World::setCallbacks(lua_State *L)
 {
 	int nargs = lua_gettop(L);
@@ -425,12 +606,21 @@ int World::getContactFilter(lua_State *L)
 	filter.ref ? filter.ref->push(L) : lua_pushnil(L);
 	return 1;
 }
+#endif
 
 void World::setGravity(float x, float y)
 {
 	world->SetGravity(Physics::scaleDown(b2Vec2(x, y)));
 }
 
+void World::getGravity(float &x, float &y) const
+{
+	b2Vec2 v = Physics::scaleUp(world->GetGravity());
+	x = v.x;
+	y = v.y;
+}
+
+#ifndef LOVE_NO_LUA
 int World::getGravity(lua_State *L)
 {
 	b2Vec2 v = Physics::scaleUp(world->GetGravity());
@@ -438,6 +628,7 @@ int World::getGravity(lua_State *L)
 	lua_pushnumber(L, v.y);
 	return 2;
 }
+#endif
 
 void World::translateOrigin(float x, float y)
 {
@@ -474,6 +665,50 @@ int World::getContactCount() const
 	return world->GetContactCount();
 }
 
+std::vector<Body *> World::getBodies() const
+{
+	std::vector<Body *> bodies;
+	for (b2Body *b = world->GetBodyList(); b != nullptr; b = b->GetNext())
+	{
+		if (b == groundBody)
+			continue;
+		Body *body = (Body *) findObject(b);
+		if (!body)
+			throw love::Exception("A body has escaped Memoizer!");
+		bodies.push_back(body);
+	}
+	return bodies;
+}
+
+std::vector<Joint *> World::getJoints() const
+{
+	std::vector<Joint *> joints;
+	for (b2Joint *j = world->GetJointList(); j != nullptr; j = j->GetNext())
+	{
+		Joint *joint = (Joint *) findObject(j);
+		if (!joint)
+			throw love::Exception("A joint has escaped Memoizer!");
+		joints.push_back(joint);
+	}
+	return joints;
+}
+
+std::vector<Contact *> World::getContacts()
+{
+	std::vector<Contact *> contacts;
+	for (b2Contact *c = world->GetContactList(); c != nullptr; c = c->GetNext())
+	{
+		Contact *contact = (Contact *) findObject(c);
+		if (!contact)
+			contact = new Contact(this, c);
+		else
+			contact->retain();
+		contacts.push_back(contact);
+	}
+	return contacts;
+}
+
+#ifndef LOVE_NO_LUA
 int World::getBodies(lua_State *L) const
 {
 	lua_newtable(L);
@@ -535,12 +770,31 @@ int World::getContacts(lua_State *L)
 	while ((c = c->GetNext()));
 	return 1;
 }
+#endif
 
 b2Body *World::getGroundBody() const
 {
 	return groundBody;
 }
 
+#ifdef LOVE_NO_LUA
+void World::queryBoundingBox(float lx, float ly, float ux, float uy, const QueryCallbackFn &cb)
+{
+	b2AABB box;
+	box.lowerBound = Physics::scaleDown(b2Vec2(lx, ly));
+	box.upperBound = Physics::scaleDown(b2Vec2(ux, uy));
+	QueryCallback query(this, cb);
+	world->QueryAABB(&query, box);
+}
+
+void World::rayCast(float x1, float y1, float x2, float y2, const RayCastCallbackFn &cb)
+{
+	b2Vec2 v1 = Physics::scaleDown(b2Vec2(x1, y1));
+	b2Vec2 v2 = Physics::scaleDown(b2Vec2(x2, y2));
+	RayCastCallback raycast(this, cb);
+	world->RayCast(&raycast, v1, v2);
+}
+#else
 int World::queryBoundingBox(lua_State *L)
 {
 	b2AABB box;
@@ -569,6 +823,7 @@ int World::rayCast(lua_State *L)
 	world->RayCast(&raycast, v1, v2);
 	return 0;
 }
+#endif
 
 void World::destroy()
 {
@@ -581,6 +836,13 @@ void World::destroy()
 		return;
 	}
 
+#ifdef LOVE_NO_LUA
+	begin.reset();
+	end.reset();
+	presolve.reset();
+	postsolve.reset();
+	filter.reset();
+#else
 	// Remove userdata reference to avoid it sticking around after GC
 	if (begin.ref)     begin.ref->unref();
 	if (end.ref)       end.ref->unref();
@@ -590,6 +852,7 @@ void World::destroy()
 
 	//disable callbacks
 	begin.ref = end.ref = presolve.ref = postsolve.ref = filter.ref = nullptr;
+#endif
 
 	// Cleaning up the world.
 	b2Body *b = world->GetBodyList();

@@ -23,8 +23,13 @@
 
 // LOVE
 #include "common/Object.h"
+#ifdef LOVE_NO_LUA
+#include "common/ScriptRef.h"
+#include <functional>
+#else
 #include "common/runtime.h"
 #include "common/Reference.h"
+#endif
 
 // STD
 #include <vector>
@@ -69,6 +74,57 @@ public:
 
 	static love::Type type;
 
+#ifdef LOVE_NO_LUA
+	using ContactCallbackFn = std::function<void(Fixture *, Fixture *, Contact *, const float *normalImpulses, const float *tangentImpulses, int impulseCount)>;
+	using ContactFilterFn = std::function<bool(Fixture *, Fixture *)>;
+	using QueryCallbackFn = std::function<bool(Fixture *)>;
+	using RayCastCallbackFn = std::function<float(Fixture *, float x, float y, float nx, float ny, float fraction)>;
+
+	class ContactCallback
+	{
+	public:
+		ScriptRef *ref;
+		ContactCallbackFn fn;
+		World *world;
+		ContactCallback(World *world);
+		~ContactCallback();
+		void reset();
+		void process(b2Contact *contact, const b2ContactImpulse *impulse = NULL);
+	};
+
+	class ContactFilter
+	{
+	public:
+		ScriptRef *ref;
+		ContactFilterFn fn;
+		ContactFilter();
+		~ContactFilter();
+		void reset();
+		bool process(Fixture *a, Fixture *b);
+	};
+
+	class QueryCallback : public b2QueryCallback
+	{
+	public:
+		QueryCallback(World *world, const QueryCallbackFn &fn);
+		~QueryCallback();
+		virtual bool ReportFixture(b2Fixture *fixture);
+	private:
+		World *world;
+		QueryCallbackFn fn;
+	};
+
+	class RayCastCallback : public b2RayCastCallback
+	{
+	public:
+		RayCastCallback(World *world, const RayCastCallbackFn &fn);
+		~RayCastCallback();
+		virtual float32 ReportFixture(b2Fixture *fixture, const b2Vec2 &point, const b2Vec2 &normal, float32 fraction);
+	private:
+		World *world;
+		RayCastCallbackFn fn;
+	};
+#else
 	class ContactCallback
 	{
 	public:
@@ -113,6 +169,7 @@ public:
 		lua_State *L;
 		int funcidx;
 	};
+#endif
 
 	/**
 	 * Creates a new world.
@@ -157,6 +214,15 @@ public:
 	 **/
 	bool isValid() const;
 
+#ifdef LOVE_NO_LUA
+	void setCallbacks(ScriptRef *beginRef, ContactCallbackFn beginFn,
+	                  ScriptRef *endRef, ContactCallbackFn endFn,
+	                  ScriptRef *presolveRef, ContactCallbackFn presolveFn,
+	                  ScriptRef *postsolveRef, ContactCallbackFn postsolveFn);
+	void getCallbackRefs(ScriptRef *&beginRef, ScriptRef *&endRef, ScriptRef *&presolveRef, ScriptRef *&postsolveRef) const;
+	void setContactFilter(ScriptRef *filterRef, ContactFilterFn filterFn);
+	ScriptRef *getContactFilterRef() const;
+#else
 	/**
 	 * Receives up to four Lua functions as arguments. Each function is
 	 * collision callback for the four events (in order): begin, end,
@@ -186,6 +252,7 @@ public:
 	 * Gets the ContactFilter callback.
 	 **/
 	int getContactFilter(lua_State *L);
+#endif
 
 	/**
 	 * Sets the current gravity of the World.
@@ -194,12 +261,15 @@ public:
 	 **/
 	void setGravity(float x, float y);
 
+	void getGravity(float &x, float &y) const;
+#ifndef LOVE_NO_LUA
 	/**
 	 * Gets the current gravity.
 	 * @returns Gravity in the x-direction.
 	 * @returns Gravity in the y-direction.
 	 **/
 	int getGravity(lua_State *L);
+#endif
 
 	/**
 	 * Translate the world origin.
@@ -245,6 +315,11 @@ public:
 	 **/
 	int getContactCount() const;
 
+	std::vector<Body *> getBodies() const;
+	std::vector<Joint *> getJoints() const;
+	/** Caller owns +1 ref on each returned Contact. **/
+	std::vector<Contact *> getContacts();
+#ifndef LOVE_NO_LUA
 	/**
 	 * Get an array of all the Bodies in the World.
 	 * @return An array of Bodies.
@@ -262,6 +337,7 @@ public:
 	 * @return An array of Contacts.
 	 **/
 	int getContacts(lua_State *L);
+#endif
 
 	/**
 	 * Gets the ground body.
@@ -269,6 +345,10 @@ public:
 	 **/
 	b2Body *getGroundBody() const;
 
+#ifdef LOVE_NO_LUA
+	void queryBoundingBox(float lx, float ly, float ux, float uy, const QueryCallbackFn &cb);
+	void rayCast(float x1, float y1, float x2, float y2, const RayCastCallbackFn &cb);
+#else
 	/**
 	 * Gets all fixtures that overlap a given bounding box.
 	 **/
@@ -278,6 +358,7 @@ public:
 	 * Raycasts the World for all Fixtures in the path of the ray.
 	 **/
 	int rayCast(lua_State *L);
+#endif
 
 	/**
 	 * Destroy this world.

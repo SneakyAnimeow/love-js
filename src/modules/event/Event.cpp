@@ -38,6 +38,7 @@ Message::~Message()
 {
 }
 
+#ifndef LOVE_NO_LUA
 int Message::toLua(lua_State *L)
 {
 	luax_pushstring(L, name);
@@ -77,6 +78,7 @@ Message *Message::fromLua(lua_State *L, int n)
 
 	return new Message(name, vargs);
 }
+#endif
 
 Event::~Event()
 {

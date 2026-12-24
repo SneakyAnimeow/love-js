@@ -27,8 +27,10 @@
 #include "World.h"
 #include "Physics.h"
 
+#ifndef LOVE_NO_LUA
 // Needed for luax_pushjoint.
 #include "wrap_Joint.h"
+#endif
 
 namespace love
 {
@@ -122,6 +124,18 @@ float Body::getInertia() const
 	return Physics::scaleUp(Physics::scaleUp(body->GetInertia()));
 }
 
+void Body::getMassData(float &cx, float &cy, float &mass, float &inertia) const
+{
+	b2MassData data;
+	body->GetMassData(&data);
+	b2Vec2 center = Physics::scaleUp(data.center);
+	cx = center.x;
+	cy = center.y;
+	mass = data.mass;
+	inertia = Physics::scaleUp(Physics::scaleUp(data.I));
+}
+
+#ifndef LOVE_NO_LUA
 int Body::getMassData(lua_State *L)
 {
 	b2MassData data;
@@ -133,6 +147,7 @@ int Body::getMassData(lua_State *L)
 	lua_pushnumber(L, Physics::scaleUp(Physics::scaleUp(data.I)));
 	return 4;
 }
+#endif
 
 float Body::getAngularDamping() const
 {
@@ -308,6 +323,16 @@ void Body::getWorldVector(float x, float y, float &x_o, float &y_o)
 	y_o = v.y;
 }
 
+std::vector<b2Vec2> Body::getWorldPoints(const std::vector<b2Vec2> &points) const
+{
+	std::vector<b2Vec2> result;
+	result.reserve(points.size());
+	for (const b2Vec2 &pt : points)
+		result.push_back(Physics::scaleUp(body->GetWorldPoint(Physics::scaleDown(pt))));
+	return result;
+}
+
+#ifndef LOVE_NO_LUA
 int Body::getWorldPoints(lua_State *L)
 {
 	int argc = lua_gettop(L);
@@ -331,6 +356,7 @@ int Body::getWorldPoints(lua_State *L)
 
 	return argc;
 }
+#endif
 
 void Body::getLocalPoint(float x, float y, float &x_o, float &y_o)
 {
@@ -346,6 +372,16 @@ void Body::getLocalVector(float x, float y, float &x_o, float &y_o)
 	y_o = v.y;
 }
 
+std::vector<b2Vec2> Body::getLocalPoints(const std::vector<b2Vec2> &points) const
+{
+	std::vector<b2Vec2> result;
+	result.reserve(points.size());
+	for (const b2Vec2 &pt : points)
+		result.push_back(Physics::scaleUp(body->GetLocalPoint(Physics::scaleDown(pt))));
+	return result;
+}
+
+#ifndef LOVE_NO_LUA
 int Body::getLocalPoints(lua_State *L)
 {
 	int argc = lua_gettop(L);
@@ -369,6 +405,7 @@ int Body::getLocalPoints(lua_State *L)
 
 	return argc;
 }
+#endif
 
 void Body::getLinearVelocityFromWorldPoint(float x, float y, float &x_o, float &y_o)
 {
@@ -455,6 +492,48 @@ World *Body::getWorld() const
 	return world;
 }
 
+std::vector<Fixture *> Body::getFixtures() const
+{
+	std::vector<Fixture *> fixtures;
+	for (b2Fixture *f = body->GetFixtureList(); f != nullptr; f = f->GetNext())
+	{
+		Fixture *fixture = (Fixture *) world->findObject(f);
+		if (!fixture)
+			throw love::Exception("A fixture has escaped Memoizer!");
+		fixtures.push_back(fixture);
+	}
+	return fixtures;
+}
+
+std::vector<Joint *> Body::getJoints() const
+{
+	std::vector<Joint *> joints;
+	for (const b2JointEdge *je = body->GetJointList(); je != nullptr; je = je->next)
+	{
+		Joint *joint = (Joint *) world->findObject(je->joint);
+		if (!joint)
+			throw love::Exception("A joint has escaped Memoizer!");
+		joints.push_back(joint);
+	}
+	return joints;
+}
+
+std::vector<Contact *> Body::getContacts() const
+{
+	std::vector<Contact *> contacts;
+	for (const b2ContactEdge *ce = body->GetContactList(); ce != nullptr; ce = ce->next)
+	{
+		Contact *contact = (Contact *) world->findObject(ce->contact);
+		if (!contact)
+			contact = new Contact(world, ce->contact);
+		else
+			contact->retain();
+		contacts.push_back(contact);
+	}
+	return contacts;
+}
+
+#ifndef LOVE_NO_LUA
 int Body::getFixtures(lua_State *L) const
 {
 	lua_newtable(L);
@@ -523,6 +602,7 @@ int Body::getContacts(lua_State *L) const
 	while ((ce = ce->next));
 	return 1;
 }
+#endif
 
 void Body::destroy()
 {
@@ -540,12 +620,39 @@ void Body::destroy()
 
 	// Remove userdata reference to avoid it sticking around after GC
 	if (udata && udata->ref)
+	{
+#ifdef LOVE_NO_LUA
+		delete udata->ref;
+		udata->ref = nullptr;
+#else
 		udata->ref->unref();
+#endif
+	}
 
 	// Box2D body destroyed. Release its reference to the love Body.
 	this->release();
 }
 
+#ifdef LOVE_NO_LUA
+void Body::setUserData(ScriptRef *ref)
+{
+	if (udata == nullptr)
+	{
+		udata = new bodyudata();
+		body->SetUserData((void *) udata);
+	}
+
+	if (udata->ref != nullptr)
+		delete udata->ref;
+
+	udata->ref = ref;
+}
+
+ScriptRef *Body::getUserData() const
+{
+	return udata != nullptr ? udata->ref : nullptr;
+}
+#else
 int Body::setUserData(lua_State *L)
 {
 	love::luax_assert_argc(L, 1, 1);
@@ -573,6 +680,7 @@ int Body::getUserData(lua_State *L)
 
 	return 1;
 }
+#endif
 
 } // box2d
 } // physics

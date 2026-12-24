@@ -57,3 +57,10 @@ libtool
 stamp-h1
 /src/love
 /src/tags
+
+# LoveJS (Node.js / TypeScript)
+/build/
+/dist/
+/node_modules/
+*.node
+*.log

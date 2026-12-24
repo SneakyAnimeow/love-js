@@ -131,6 +131,9 @@ public:
 	 **/
 	float getUpperLimit() const;
 
+	void getLimits(float &lower, float &upper) const;
+	void getAxis(float &x, float &y) const;
+#ifndef LOVE_NO_LUA
 	/**
 	 * Gets the limits, usually in meters.
 	 * @returns The upper limit.
@@ -144,6 +147,7 @@ public:
 	 * @returns The Y component of the axis unit vector.
 	 **/
 	int getAxis(lua_State *L);
+#endif
 
 	/**
 	 * Gets the reference angle.

@@ -23,9 +23,16 @@
 
 // LOVE
 #include "common/math.h"
+#ifdef LOVE_NO_LUA
+#include "common/ScriptRef.h"
+#else
 #include "common/runtime.h"
+#endif
 #include "common/Object.h"
 #include "physics/Body.h"
+
+// STD
+#include <vector>
 
 // Box2D
 #include <Box2D/Box2D.h>
@@ -40,15 +47,21 @@ namespace box2d
 class World;
 class Shape;
 class Fixture;
+class Joint;
+class Contact;
 
 /**
  * This struct is stored in a void pointer in the Box2D Body class. For now, all
- * we need is a Lua reference to arbitrary data, but we might need more later.
+ * we need is a reference to arbitrary data, but we might need more later.
  **/
 struct bodyudata
 {
+#ifdef LOVE_NO_LUA
+	ScriptRef *ref = nullptr;
+#else
 	// Reference to arbitrary data.
 	Reference *ref = nullptr;
+#endif
 };
 
 /**
@@ -139,10 +152,13 @@ public:
 	 **/
 	float getInertia() const;
 
+	void getMassData(float &cx, float &cy, float &mass, float &inertia) const;
+#ifndef LOVE_NO_LUA
 	/**
 	 * Gets mass properties.
 	 **/
 	int getMassData(lua_State *L);
+#endif
 
 	/**
 	 * Gets the Body's angular damping.
@@ -291,11 +307,14 @@ public:
 	 **/
 	void getWorldVector(float x, float y, float &x_o, float &y_o);
 
+	std::vector<b2Vec2> getWorldPoints(const std::vector<b2Vec2> &points) const;
+#ifndef LOVE_NO_LUA
 	/**
 	 * Transforms a series of points (x, y) from local coordinates
 	 * to world coordinates.
 	 **/
 	int getWorldPoints(lua_State *L);
+#endif
 
 	/**
 	 * Transforms a point (x, y) from world coordinates
@@ -317,11 +336,14 @@ public:
 	 **/
 	void getLocalVector(float x, float y, float &x_o, float &y_o);
 
+	std::vector<b2Vec2> getLocalPoints(const std::vector<b2Vec2> &points) const;
+#ifndef LOVE_NO_LUA
 	/**
 	 * Transforms a series of points (x, y) from world coordinates
 	 * to local coordinates.
 	 **/
 	int getLocalPoints(lua_State *L);
+#endif
 
 	/**
 	 * Gets the velocity on the Body for the given world point.
@@ -390,6 +412,11 @@ public:
 	 */
 	World *getWorld() const;
 
+	std::vector<Fixture *> getFixtures() const;
+	std::vector<Joint *> getJoints() const;
+	/** Caller owns +1 ref on each returned Contact. **/
+	std::vector<Contact *> getContacts() const;
+#ifndef LOVE_NO_LUA
 	/**
 	 * Get an array of all the Fixtures attached to this Body.
 	 * @return An array of Fixtures.
@@ -407,12 +434,17 @@ public:
 	 * if you don't use the collision callbacks.
 	 **/
 	int getContacts(lua_State *L) const;
+#endif
 
 	/**
 	 * Destroy this body.
 	 **/
 	void destroy();
 
+#ifdef LOVE_NO_LUA
+	void setUserData(ScriptRef *ref);
+	ScriptRef *getUserData() const;
+#else
 	/**
 	 * This function stores an in-C reference to
 	 * arbitrary Lua data in the Box2D Body object.
@@ -424,6 +456,7 @@ public:
 	 * data is set, nil is returned.
 	 **/
 	int getUserData(lua_State *L);
+#endif
 
 private:
 

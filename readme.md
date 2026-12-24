@@ -1,3 +1,39 @@
+# love-js (LÖVE 11.5 on Node.js / TypeScript)
+
+**love-js** replaces Lua/LuaJIT in LÖVE 11.5 with **JavaScript/TypeScript on Node.js** via a Lua-free C++ core (`LOVE_NO_LUA` / `liblove_core.a`) and a context-aware Node-API (`NAPI_VERSION=9`) native addon — preserving full LÖVE 11.5 feature parity across all 19 modules (`data`, `filesystem`, `timer`, `system`, `event`, `window`, `keyboard`, `mouse`, `joystick`, `touch`, `sound`, `audio`, `image`, `video`, `font`, `graphics`, `math`, `physics`, `thread`), bundled `enet`, LuaSocket/UTF-8 compatibility shims, `.love` ZIP archives, and TypeScript declarations.
+
+## Quick Start
+
+Requires **Node.js 22+**, **CMake 3.15+**, and LÖVE's C++ dependencies (on macOS: `brew install cmake sdl2 freetype openal-soft libogg libvorbis theora libmodplug mpg123 pkg-config`).
+
+```bash
+npm install
+npm run build        # compiles liblove_core.a + build/liblove_node.node (zero ~/.node-gyp cache)
+npm run typecheck    # strict TypeScript check across all 19 module declarations & examples
+npm test             # runs full test suite (41 tests)
+```
+
+### Running & Packaging Games
+
+```bash
+# Launch the 1:1 LÖVE 11.5 No Game screen
+node packages/cli/src/index.ts
+
+# Run a TypeScript game folder or .love archive
+node packages/cli/src/index.ts ./examples/physics-playground
+node packages/cli/src/index.ts ./examples/hello-ts
+
+# Pack a TS/JS game into a .love zip archive
+node packages/cli/src/index.ts pack ./examples/physics-playground playground.love
+
+# Build a portable self-contained bundle
+node packages/cli/src/index.ts build ./examples/physics-playground ./dist/playground
+```
+
+---
+
+## Original LÖVE README
+
 LÖVE is an *awesome* framework you can use to make 2D games in Lua. It's free, open-source, and works on Windows, macOS, Linux, Android, and iOS.
 
 [![Build Status: Windows](https://ci.appveyor.com/api/projects/status/chc0hdr08wv1d5c7?svg=true)](https://ci.appveyor.com/project/slime73/love)

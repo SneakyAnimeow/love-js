@@ -26,6 +26,7 @@
 namespace love
 {
 
+#ifndef LOVE_NO_LUA
 static Proxy *tryextractproxy(lua_State *L, int idx)
 {
 	Proxy *u = (Proxy *)lua_touserdata(L, idx);
@@ -39,6 +40,14 @@ static Proxy *tryextractproxy(lua_State *L, int idx)
 		return u;
 
 	return nullptr;
+}
+#endif
+
+Variant Variant::unknown()
+{
+	Variant v;
+	v.type = UNKNOWN;
+	return v;
 }
 
 Variant::Variant()
@@ -152,6 +161,7 @@ Variant &Variant::operator = (const Variant &v)
 	return *this;
 }
 
+#ifndef LOVE_NO_LUA
 Variant Variant::fromLua(lua_State *L, int n, std::set<const void*> *tableSet)
 {
 	size_t len;
@@ -282,5 +292,6 @@ void Variant::toLua(lua_State *L) const
 		break;
 	}
 }
+#endif // LOVE_NO_LUA
 
 } // love

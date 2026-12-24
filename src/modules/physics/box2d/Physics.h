@@ -145,6 +145,9 @@ public:
 	 **/
 	EdgeShape *newEdgeShape(float x1, float y1, float x2, float y2);
 
+	PolygonShape *newPolygonShape(const std::vector<b2Vec2> &points);
+	ChainShape *newChainShape(bool loop, const std::vector<b2Vec2> &points);
+#ifndef LOVE_NO_LUA
 	/**
 	 * Creates a new PolygonShape from a variable number of vertices.
 	 **/
@@ -154,6 +157,7 @@ public:
 	 * Creates a new ChainShape from a variable number of vertices.
 	 **/
 	int newChainShape(lua_State *L);
+#endif
 
 	/**
 	 * Creates a new DistanceJoint connecting body1 with body2.
@@ -282,6 +286,8 @@ public:
 
 	Fixture *newFixture(Body *body, Shape *shape, float density);
 
+	void getDistance(Fixture *fixtureA, Fixture *fixtureB, float &distance, float &x1, float &y1, float &x2, float &y2) const;
+#ifndef LOVE_NO_LUA
 	/**
 	 * Calculates the distance between two Fixtures.
 	 * @param fixtureA The first Fixture.
@@ -290,6 +296,7 @@ public:
 	 *         to each other.
 	 **/
 	int getDistance(lua_State *L);
+#endif
 
 	/**
 	 * Sets the number of pixels in one meter.

@@ -129,6 +129,24 @@ bool Joint::isValid() const
 	return joint != nullptr;
 }
 
+void Joint::getAnchors(float &ax, float &ay, float &bx, float &by) const
+{
+	b2Vec2 a = Physics::scaleUp(joint->GetAnchorA());
+	b2Vec2 b = Physics::scaleUp(joint->GetAnchorB());
+	ax = a.x;
+	ay = a.y;
+	bx = b.x;
+	by = b.y;
+}
+
+void Joint::getReactionForce(float dt, float &fx, float &fy) const
+{
+	b2Vec2 v = Physics::scaleUp(joint->GetReactionForce(dt));
+	fx = v.x;
+	fy = v.y;
+}
+
+#ifndef LOVE_NO_LUA
 int Joint::getAnchors(lua_State *L)
 {
 	lua_pushnumber(L, Physics::scaleUp(joint->GetAnchorA().x));
@@ -146,6 +164,7 @@ int Joint::getReactionForce(lua_State *L)
 	lua_pushnumber(L, v.y);
 	return 2;
 }
+#endif
 
 float Joint::getReactionTorque(float dt)
 {
@@ -179,7 +198,14 @@ void Joint::destroyJoint(bool implicit)
 
 	// Remove userdata reference to avoid it sticking around after GC
 	if (udata && udata->ref)
+	{
+#ifdef LOVE_NO_LUA
+		delete udata->ref;
+		udata->ref = nullptr;
+#else
 		udata->ref->unref();
+#endif
+	}
 
 	// Release the reference of the Box2D joint.
 	this->release();
@@ -195,6 +221,26 @@ bool Joint::getCollideConnected() const
 	return joint->GetCollideConnected();
 }
 
+#ifdef LOVE_NO_LUA
+void Joint::setUserData(ScriptRef *ref)
+{
+	if (udata == nullptr)
+	{
+		udata = new jointudata();
+		joint->SetUserData((void *) udata);
+	}
+
+	if (udata->ref != nullptr)
+		delete udata->ref;
+
+	udata->ref = ref;
+}
+
+ScriptRef *Joint::getUserData() const
+{
+	return udata != nullptr ? udata->ref : nullptr;
+}
+#else
 int Joint::setUserData(lua_State *L)
 {
 	love::luax_assert_argc(L, 1, 1);
@@ -222,6 +268,7 @@ int Joint::getUserData(lua_State *L)
 
 	return 1;
 }
+#endif
 
 } // box2d
 } // physics

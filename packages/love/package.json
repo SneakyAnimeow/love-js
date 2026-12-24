@@ -1,0 +1,25 @@
+{
+  "name": "love",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./types/love.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/love.d.ts",
+      "default": "./src/index.ts"
+    },
+    "./enet": {
+      "types": "./types/enet.d.ts",
+      "default": "./src/enet.ts"
+    },
+    "./socket": {
+      "types": "./types/socket.d.ts",
+      "default": "./src/compat/socket.ts"
+    },
+    "./utf8": {
+      "types": "./types/utf8.d.ts",
+      "default": "./src/compat/utf8.ts"
+    }
+  }
+}

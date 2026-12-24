@@ -43,6 +43,18 @@ PolygonShape::~PolygonShape()
 {
 }
 
+std::vector<b2Vec2> PolygonShape::getPoints() const
+{
+	b2PolygonShape *p = (b2PolygonShape *)shape;
+	int count = p->GetVertexCount();
+	std::vector<b2Vec2> points;
+	points.reserve(count);
+	for (int i = 0; i < count; i++)
+		points.push_back(Physics::scaleUp(p->GetVertex(i)));
+	return points;
+}
+
+#ifndef LOVE_NO_LUA
 int PolygonShape::getPoints(lua_State *L)
 {
 	love::luax_assert_argc(L, 0);
@@ -56,6 +68,7 @@ int PolygonShape::getPoints(lua_State *L)
 	}
 	return count*2;
 }
+#endif
 
 bool PolygonShape::validate() const
 {

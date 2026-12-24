@@ -23,9 +23,11 @@ if(${CMAKE_CURRENT_SOURCE_DIR} STREQUAL ${CMAKE_CURRENT_BINARY_DIR})
 	message(FATAL_ERROR "Prevented in-tree build.")
 endif()
 
-cmake_minimum_required(VERSION 3.1)
+cmake_minimum_required(VERSION 3.15)
 
 project(love)
+
+option(LOVE_CORE_ONLY "Build Lua-free love_core static library only" OFF)
 
 set(LOVE_EXE_NAME love)
 set(LOVE_LIB_NAME liblove)
@@ -34,9 +36,11 @@ set(CMAKE_MODULE_PATH "${love_SOURCE_DIR}/extra/cmake" ${CMAKE_MODULE_PATH})
 # Needed for shared libs on Linux. (-fPIC).
 set(CMAKE_POSITION_INDEPENDENT_CODE TRUE)
 
-set (CMAKE_CXX_STANDARD 11)
+if(NOT CMAKE_CXX_STANDARD)
+	set(CMAKE_CXX_STANDARD 17)
+endif()
 
-if(APPLE)
+if(APPLE AND NOT LOVE_CORE_ONLY)
 	message(WARNING "CMake is not an officially supported build system for love on Apple platforms.")
 	message(WARNING "Use the prebuilt .app or the xcode project in platform/xcode/ instead.")
 endif()
@@ -188,7 +192,14 @@ Please see https://github.com/love2d/megasource
 	find_package(ModPlug REQUIRED)
 	find_package(OpenAL REQUIRED)
 	find_package(OpenGL REQUIRED)
-	find_package(SDL2 REQUIRED CONFIG COMPONENTS SDL2main)
+	if(LOVE_CORE_ONLY)
+		find_package(SDL2 REQUIRED CONFIG)
+		if(APPLE)
+			add_definitions(-DLOVE_MACOSX_SDL_DIRECT_INCLUDE)
+		endif()
+	else()
+		find_package(SDL2 REQUIRED CONFIG COMPONENTS SDL2main)
+	endif()
 	find_package(Theora REQUIRED)
 	find_package(Vorbis REQUIRED)
 	find_package(ZLIB REQUIRED)
@@ -217,7 +228,6 @@ Please see https://github.com/love2d/megasource
 		${THEORA_LIBRARY}
 		${THEORADEC_LIBRARY}
 		${VORBISFILE_LIBRARY}
-		${LOVE_LUA_LIBRARY}
 		${OGG_LIBRARY}
 		${ZLIB_LIBRARY}
 	)
@@ -234,24 +244,26 @@ Please see https://github.com/love2d/megasource
 		)
 	endif()
 
-	if(LOVE_JIT)
-		find_package(LuaJIT REQUIRED)
-		set(LOVE_LUA_LIBRARY ${LUAJIT_LIBRARY})
-		set(LOVE_LUA_INCLUDE_DIR ${LUAJIT_INCLUDE_DIR})
-	else()
-		find_package(Lua51 REQUIRED)
-		set(LOVE_LUA_LIBRARY ${LUA_LIBRARY})
-		set(LOVE_LUA_INCLUDE_DIR ${LUA_INCLUDE_DIR})
-	endif()
+	if(NOT LOVE_CORE_ONLY)
+		if(LOVE_JIT)
+			find_package(LuaJIT REQUIRED)
+			set(LOVE_LUA_LIBRARY ${LUAJIT_LIBRARY})
+			set(LOVE_LUA_INCLUDE_DIR ${LUAJIT_INCLUDE_DIR})
+		else()
+			find_package(Lua51 REQUIRED)
+			set(LOVE_LUA_LIBRARY ${LUA_LIBRARY})
+			set(LOVE_LUA_INCLUDE_DIR ${LUA_INCLUDE_DIR})
+		endif()
 
-	set(LOVE_INCLUDE_DIRS
-		${LOVE_INCLUDE_DIRS}
-		${LOVE_LUA_INCLUDE_DIR}
-	)
-	set(LOVE_LINK_LIBRARIES
-		${LOVE_LINK_LIBRARIES}
-		${LOVE_LUA_LIBRARY}
-	)
+		set(LOVE_INCLUDE_DIRS
+			${LOVE_INCLUDE_DIRS}
+			${LOVE_LUA_INCLUDE_DIR}
+		)
+		set(LOVE_LINK_LIBRARIES
+			${LOVE_LINK_LIBRARIES}
+			${LOVE_LUA_LIBRARY}
+		)
+	endif()
 
 endif()
 
@@ -311,6 +323,7 @@ set(LOVE_SRC_COMMON
 	src/common/Reference.h
 	src/common/runtime.cpp
 	src/common/runtime.h
+	src/common/ScriptRef.h
 	src/common/Stream.cpp
 	src/common/Stream.h
 	src/common/StringMap.cpp
@@ -1307,14 +1320,23 @@ set(LOVE_SRC_3P_ENET_LIBENET_INCLUDE_ENET
 	src/libraries/enet/libenet/include/enet/win32.h
 )
 
-set(LOVE_SRC_3P_ENET
-	${LOVE_SRC_3P_ENET_ROOT}
-	${LOVE_SRC_3P_ENET_LIBENET}
-	${LOVE_SRC_3P_ENET_LIBENET_INCLUDE_ENET}
-)
+if(LOVE_CORE_ONLY)
+	set(LOVE_SRC_3P_ENET
+		${LOVE_SRC_3P_ENET_LIBENET}
+		${LOVE_SRC_3P_ENET_LIBENET_INCLUDE_ENET}
+	)
+else()
+	set(LOVE_SRC_3P_ENET
+		${LOVE_SRC_3P_ENET_ROOT}
+		${LOVE_SRC_3P_ENET_LIBENET}
+		${LOVE_SRC_3P_ENET_LIBENET_INCLUDE_ENET}
+	)
+endif()
 
 add_library(love_3p_enet ${LOVE_SRC_3P_ENET})
-target_link_libraries(love_3p_enet ${LOVE_LUA_LIBRARY})
+if(NOT LOVE_CORE_ONLY)
+	target_link_libraries(love_3p_enet ${LOVE_LUA_LIBRARY})
+endif()
 target_include_directories(love_3p_enet PUBLIC src/libraries/enet/libenet/include)
 if(MINGW)
 	target_link_libraries(love_3p_enet winmm.a)
@@ -1551,23 +1573,25 @@ set(LOVE_SRC_3P_LUASOCKET
 	${LOVE_SRC_3P_LUASOCKET_LIBLUASOCKET}
 )
 
-add_library(love_3p_luasocket ${LOVE_SRC_3P_LUASOCKET})
-target_link_libraries(love_3p_luasocket ${LOVE_LUA_LIBRARY} ${LOVE_LINK_L3P_LUASOCKET_LIBLUASOCKET})
+if(NOT LOVE_CORE_ONLY)
+	add_library(love_3p_luasocket ${LOVE_SRC_3P_LUASOCKET})
+	target_link_libraries(love_3p_luasocket ${LOVE_LUA_LIBRARY} ${LOVE_LINK_L3P_LUASOCKET_LIBLUASOCKET})
 
-#
-# APIs from Lua 5.3
-#
+	#
+	# APIs from Lua 5.3
+	#
 
-set(LOVE_SRC_3P_LUA53
-	src/libraries/lua53/lprefix.h
-	src/libraries/lua53/lstrlib.c
-	src/libraries/lua53/lstrlib.h
-	src/libraries/lua53/lutf8lib.c
-	src/libraries/lua53/lutf8lib.h
-)
+	set(LOVE_SRC_3P_LUA53
+		src/libraries/lua53/lprefix.h
+		src/libraries/lua53/lstrlib.c
+		src/libraries/lua53/lstrlib.h
+		src/libraries/lua53/lutf8lib.c
+		src/libraries/lua53/lutf8lib.h
+	)
 
-add_library(love_3p_lua53 ${LOVE_SRC_3P_LUA53})
-target_link_libraries(love_3p_lua53 ${LOVE_LUA_LIBRARY})
+	add_library(love_3p_lua53 ${LOVE_SRC_3P_LUA53})
+	target_link_libraries(love_3p_lua53 ${LOVE_LUA_LIBRARY})
+endif()
 
 #
 # lz4
@@ -1715,8 +1739,6 @@ set(LOVE_3P
 	love_3p_glad
 	love_3p_glslang
 	love_3p_lodepng
-	love_3p_luasocket
-	love_3p_lua53
 	love_3p_lz4
 	love_3p_noise1234
 	love_3p_physfs
@@ -1724,7 +1746,12 @@ set(LOVE_3P
 	love_3p_xxhash
 )
 
-love_disable_warnings(love_3p_box2d love_3p_enet love_3p_luasocket love_3p_physfs)
+if(NOT LOVE_CORE_ONLY)
+	list(APPEND LOVE_3P love_3p_luasocket love_3p_lua53)
+	love_disable_warnings(love_3p_box2d love_3p_enet love_3p_luasocket love_3p_physfs)
+else()
+	love_disable_warnings(love_3p_box2d love_3p_enet love_3p_physfs)
+endif()
 
 #
 # liblove
@@ -1783,6 +1810,24 @@ if(MSVC OR MINGW)
 		# -> gcc outputs utf8, so windres must read-in codepage 65001 (utf8)
 		set(CMAKE_RC_FLAGS ${CMAKE_RC_FLAGS} "-c 65001 --preprocessor-arg=-finput-charset=UTF-16LE")
 	endif()
+endif()
+
+if(LOVE_CORE_ONLY)
+	list(FILTER LOVE_LIB_SRC EXCLUDE REGEX "(^|/)wrap_.*")
+	list(FILTER LOVE_LIB_SRC EXCLUDE REGEX "src/common/(Reference|runtime)\\.(cpp|h)$")
+	list(FILTER LOVE_LIB_SRC EXCLUDE REGEX "src/modules/love/")
+	list(FILTER LOVE_LIB_SRC EXCLUDE REGEX "src/modules/thread/LuaThread\\.(cpp|h)$")
+
+	add_library(love_core STATIC ${LOVE_LIB_SRC})
+	target_compile_definitions(love_core PUBLIC LOVE_NO_LUA)
+	target_include_directories(love_core PUBLIC
+		${CMAKE_CURRENT_SOURCE_DIR}/src
+		${CMAKE_CURRENT_SOURCE_DIR}/src/libraries
+		${CMAKE_CURRENT_SOURCE_DIR}/src/modules
+		${LOVE_INCLUDE_DIRS}
+	)
+	target_link_libraries(love_core PUBLIC ${LOVE_LINK_LIBRARIES} ${LOVE_3P})
+	return()
 endif()
 
 add_library(${LOVE_LIB_NAME} SHARED ${LOVE_LIB_SRC} ${LOVE_RC})

@@ -63,9 +63,14 @@ public:
 	float getRadius() const;
 	int getChildCount() const;
 	bool testPoint(float x, float y, float r, float px, float py) const;
+	bool rayCast(float p1x, float p1y, float p2x, float p2y, float maxFraction, float x, float y, float r, int childIndex, float &nx, float &ny, float &fraction) const;
+	void computeAABB(float x, float y, float r, int childIndex, float &lx, float &ly, float &ux, float &uy) const;
+	void computeMass(float density, float &cx, float &cy, float &mass, float &inertia) const;
+#ifndef LOVE_NO_LUA
 	int rayCast(lua_State *L) const;
 	int computeAABB(lua_State *L) const;
 	int computeMass(lua_State *L) const;
+#endif
 
 protected:
 

@@ -54,7 +54,10 @@ public:
 	 * Gets the ground anchors position in world
 	 * coordinates.
 	 **/
+	void getGroundAnchors(float &ax, float &ay, float &bx, float &by) const;
+#ifndef LOVE_NO_LUA
 	int getGroundAnchors(lua_State *L);
+#endif
 
 	/**
 	 * Gets the current length of the segment attached to bodyA.

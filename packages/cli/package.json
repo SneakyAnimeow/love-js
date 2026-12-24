@@ -1,0 +1,8 @@
+{
+  "name": "@love-js/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "love-js": "./src/index.ts"
+  }
+}

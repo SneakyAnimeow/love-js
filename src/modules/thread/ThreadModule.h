@@ -32,7 +32,9 @@
 
 #include "Thread.h"
 #include "Channel.h"
+#ifndef LOVE_NO_LUA
 #include "LuaThread.h"
+#endif
 #include "threads.h"
 
 namespace love
@@ -44,7 +46,9 @@ class ThreadModule : public love::Module
 public:
 
 	virtual ~ThreadModule() {}
+#ifndef LOVE_NO_LUA
 	virtual LuaThread *newThread(const std::string &name, love::Data *data);
+#endif
 	virtual Channel *newChannel();
 	virtual Channel *getChannel(const std::string &name);
 

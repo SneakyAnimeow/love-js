@@ -115,6 +115,13 @@ float WheelJoint::getSpringDampingRatio() const
 	return joint->GetSpringDampingRatio();
 }
 
+void WheelJoint::getAxis(float &x, float &y) const
+{
+	b2Vec2 axis = joint->GetLocalAxisA();
+	getBodyA()->getWorldVector(axis.x, axis.y, x, y);
+}
+
+#ifndef LOVE_NO_LUA
 int WheelJoint::getAxis(lua_State *L)
 {
 	b2Vec2 axis = joint->GetLocalAxisA();
@@ -123,6 +130,7 @@ int WheelJoint::getAxis(lua_State *L)
 	lua_pushnumber(L, axis.y);
 	return 2;
 }
+#endif
 
 } // box2d
 } // physics

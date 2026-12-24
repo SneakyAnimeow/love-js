@@ -61,7 +61,10 @@ public:
 	/**
 	 * Gets the current anchor2 target.
 	 **/
+	void getTarget(float &x, float &y) const;
+#ifndef LOVE_NO_LUA
 	int getTarget(lua_State *L);
+#endif
 
 	/**
 	 * Sets the maximum constraint force that can be exerted

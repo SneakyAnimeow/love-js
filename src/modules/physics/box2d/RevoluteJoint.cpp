@@ -146,12 +146,20 @@ float RevoluteJoint::getUpperLimit() const
 	return joint->GetUpperLimit();
 }
 
+void RevoluteJoint::getLimits(float &lower, float &upper) const
+{
+	lower = joint->GetLowerLimit();
+	upper = joint->GetUpperLimit();
+}
+
+#ifndef LOVE_NO_LUA
 int RevoluteJoint::getLimits(lua_State *L)
 {
 	lua_pushnumber(L, joint->GetLowerLimit());
 	lua_pushnumber(L, joint->GetUpperLimit());
 	return 2;
 }
+#endif
 
 float RevoluteJoint::getReferenceAngle() const
 {

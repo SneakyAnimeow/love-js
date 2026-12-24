@@ -36,8 +36,10 @@ namespace thread
 
 class Channel : public love::Object
 {
+#ifndef LOVE_NO_LUA
 // FOR WRAPPER USE ONLY
 friend int w_Channel_performAtomic(lua_State *);
+#endif
 
 public:
 
@@ -57,10 +59,17 @@ public:
 	bool hasRead(uint64 id) const;
 	void clear();
 
-private:
-
 	void lockMutex();
 	void unlockMutex();
+
+	template <typename Fn>
+	auto performAtomic(Fn &&fn) -> decltype(fn())
+	{
+		Lock l(mutex);
+		return fn();
+	}
+
+private:
 
 	MutexRef mutex;
 	ConditionalRef cond;

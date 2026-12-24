@@ -116,12 +116,15 @@ public:
 	 **/
 	float getSpringDampingRatio() const;
 
+	void getAxis(float &x, float &y) const;
+#ifndef LOVE_NO_LUA
 	/**
 	 * Gets the axis unit vector, relative to body1.
 	 * @returns The X component of the axis unit vector.
 	 * @returns The Y component of the axis unit vector.
 	 **/
 	int getAxis(lua_State *L);
+#endif
 
 private:
 

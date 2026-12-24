@@ -25,10 +25,12 @@ namespace love
 namespace thread
 {
 
+#ifndef LOVE_NO_LUA
 LuaThread *ThreadModule::newThread(const std::string &name, love::Data *data)
 {
 	return new LuaThread(name, data);
 }
+#endif
 
 Channel *ThreadModule::newChannel()
 {
