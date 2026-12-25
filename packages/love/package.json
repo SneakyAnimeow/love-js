@@ -45,13 +45,5 @@
       "default": "./src/compat/utf8.ts"
     },
     "./cli": "./src/cli.ts"
-  },
-  "optionalDependencies": {
-    "@love-js/native-linux-x64": "11.5.0",
-    "@love-js/native-linux-arm64": "11.5.0",
-    "@love-js/native-darwin-arm64": "11.5.0",
-    "@love-js/native-darwin-x64": "11.5.0",
-    "@love-js/native-win32-x64": "11.5.0",
-    "@love-js/native-win32-arm64": "11.5.0"
   }
 }

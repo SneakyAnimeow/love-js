@@ -137,27 +137,20 @@ function prepareMain(opts) {
   validateVersion(opts.version);
   const scope = normalizeScope(opts.scope);
   const pkg = JSON.parse(readFileSync(pkgJsonPath, "utf8"));
-  if (scope !== DEFAULT_SCOPE) {
-    pkg.name = `${scope}/love`;
-    if (pkg.optionalDependencies && typeof pkg.optionalDependencies === "object") {
-      const rewritten = {};
-      for (const [dep, depVersion] of Object.entries(pkg.optionalDependencies)) {
-        const newName = dep.startsWith(`${DEFAULT_SCOPE}/`)
-          ? `${scope}/${dep.slice(DEFAULT_SCOPE.length + 1)}`
-          : dep;
-        rewritten[newName] = opts.version ?? depVersion;
-      }
-      pkg.optionalDependencies = rewritten;
-    }
-  }
-  if (opts.version) {
-    pkg.version = opts.version;
-    if (pkg.optionalDependencies && typeof pkg.optionalDependencies === "object") {
-      for (const dep of Object.keys(pkg.optionalDependencies)) {
-        pkg.optionalDependencies[dep] = opts.version;
-      }
-    }
-  }
+  const targetVersion = opts.version ?? pkg.version;
+  pkg.name = `${scope}/love`;
+  pkg.version = targetVersion;
+  const platforms = [
+    ["linux", "x64"],
+    ["linux", "arm64"],
+    ["darwin", "arm64"],
+    ["darwin", "x64"],
+    ["win32", "x64"],
+    ["win32", "arm64"],
+  ];
+  pkg.optionalDependencies = Object.fromEntries(
+    platforms.map(([os, cpu]) => [`${scope}/native-${os}-${cpu}`, targetVersion])
+  );
   writeFileSync(pkgJsonPath, `${JSON.stringify(pkg, null, 2)}\n`, "utf8");
   console.log(`Prepared ${pkg.name} staging files in ${lovePkgDir}`);
 }
