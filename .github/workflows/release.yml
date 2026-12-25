@@ -64,6 +64,7 @@ jobs:
         run: npm run typecheck
 
       - name: Run tests
+        timeout-minutes: 5
         env:
           ALSOFT_DRIVERS: "null"
         run: xvfb-run -a npm test

@@ -12,10 +12,13 @@
 #include "modules/graphics/Graphics.h"
 
 #include <algorithm>
+#include <mutex>
 #include <sstream>
 
 namespace lovejs
 {
+
+static std::recursive_mutex g_moduleInitMutex;
 
 static napi_value w_getVersion(napi_env rawEnv, napi_callback_info)
 {
@@ -106,6 +109,7 @@ static napi_value w_hasDeprecationOutput(napi_env rawEnv, napi_callback_info)
 static napi_value w_openModule(napi_env rawEnv, napi_callback_info info)
 {
 	return wrapNative(rawEnv, [&](Napi::Env env) -> napi_value {
+		std::lock_guard<std::recursive_mutex> lock(g_moduleInitMutex);
 		Args args(rawEnv, info);
 		std::string name = args.checkString(0);
 
@@ -141,7 +145,10 @@ static Napi::Object init(Napi::Env env, Napi::Object exports)
 	state->loveObject = Napi::Persistent(exports);
 
 	registerBaseObjectType(env);
-	love::initDeprecation();
+	{
+		std::lock_guard<std::recursive_mutex> lock(g_moduleInitMutex);
+		love::initDeprecation();
+	}
 
 	exports.Set("_version", Napi::String::New(env, love::VERSION));
 	exports.Set("_version_major", Napi::Number::New(env, love::VERSION_MAJOR));
@@ -182,7 +189,10 @@ static Napi::Object init(Napi::Env env, Napi::Object exports)
 	bindFn("_openModule", w_openModule);
 
 	// Always initialize love.data early so Data subclasses work cleanly.
-	openData(env);
+	{
+		std::lock_guard<std::recursive_mutex> lock(g_moduleInitMutex);
+		openData(env);
+	}
 
 	return exports;
 }
