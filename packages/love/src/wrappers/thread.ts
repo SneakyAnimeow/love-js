@@ -32,15 +32,15 @@ export interface LoveThread {
 
 const WORKER_BOOTSTRAP = `
 import { workerData, parentPort } from "node:worker_threads";
-import { pathToFileURL } from "node:url";
-import love from ${JSON.stringify(LOVE_INDEX_URL)};
 
-const { code, filename, argsChannelName, doneSab, syncPort, sourceDir, isFused } = workerData;
+const { code, filename, argsChannelName, doneSab, syncPort } = workerData;
 const doneFlag = new Int32Array(doneSab);
 
 let errMsg = null;
 
 try {
+  const { default: love } = await import(${JSON.stringify(LOVE_INDEX_URL)});
+
   // Open thread-safe modules available inside worker threads
   love.openModule("data");
   love.openModule("thread");
