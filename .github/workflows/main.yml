@@ -10,9 +10,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  linux-x64:
-    name: linux-x64
-    runs-on: ubuntu-24.04
+  linux:
+    name: linux-${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            arch: x64
+            appimage_arch: x86_64
+          - os: ubuntu-24.04-arm
+            arch: arm64
+            appimage_arch: aarch64
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,16 +34,13 @@ jobs:
             build-essential cmake pkg-config \
             libsdl2-dev libfreetype-dev libopenal-dev libogg-dev \
             libvorbis-dev libtheora-dev libmodplug-dev libmpg123-dev \
-            libgl1-mesa-dev xvfb
+            libgl1-mesa-dev xvfb file
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-
-      - name: Sync package-lock.json with workspace manifests
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
       - name: Install npm dependencies
         run: npm ci
@@ -49,10 +56,10 @@ jobs:
           ALSOFT_DRIVERS: "null"
         run: xvfb-run -a npm test
 
-      - name: Package artifact
+      - name: Stage and package tar.gz
         run: |
           set -euo pipefail
-          pkg="love-js-linux-x64"
+          pkg="love-js-linux-${{ matrix.arch }}"
           rm -rf "dist/$pkg"
           mkdir -p "dist/$pkg/build"
           cp build/liblove_node.node "dist/$pkg/build/"
@@ -60,11 +67,20 @@ jobs:
           cp package.json LICENSE-MIT license.txt readme.md "dist/$pkg/"
           tar -C dist -czf "$pkg.tar.gz" "$pkg"
 
+      - name: Build AppImage
+        run: |
+          bash scripts/package-linux-appimage.sh \
+            "dist/love-js-linux-${{ matrix.arch }}" \
+            "love-js-linux-${{ matrix.appimage_arch }}.AppImage" \
+            "${{ matrix.appimage_arch }}"
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: love-js-linux-x64
-          path: love-js-linux-x64.tar.gz
+          name: love-js-linux-${{ matrix.arch }}
+          path: |
+            love-js-linux-${{ matrix.arch }}.tar.gz
+            love-js-linux-${{ matrix.appimage_arch }}.AppImage
           if-no-files-found: error
 
   macos:
@@ -74,7 +90,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          - os: macos-latest
             arch: arm64
           - os: macos-15-intel
             arch: x64
@@ -94,9 +110,6 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Sync package-lock.json with workspace manifests
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-
       - name: Install npm dependencies
         run: npm ci
 
@@ -111,7 +124,7 @@ jobs:
           ALSOFT_DRIVERS: "null"
         run: npm test
 
-      - name: Package artifact
+      - name: Stage and package artifact
         run: |
           set -euo pipefail
           pkg="love-js-macos-${{ matrix.arch }}"
@@ -120,6 +133,7 @@ jobs:
           cp build/liblove_node.node "dist/$pkg/build/"
           cp -R packages "dist/$pkg/packages"
           cp package.json LICENSE-MIT license.txt readme.md "dist/$pkg/"
+          python3 scripts/package-macos-dylibs.py "dist/$pkg/build/liblove_node.node"
           tar -C dist -czf "$pkg.tar.gz" "$pkg"
 
       - name: Upload artifact
@@ -129,9 +143,21 @@ jobs:
           path: love-js-macos-${{ matrix.arch }}.tar.gz
           if-no-files-found: error
 
-  windows-x64:
-    name: windows-x64
-    runs-on: windows-2022
+  windows:
+    name: windows-${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            arch: x64
+            triplet: x64-windows
+            cmake_arch: x64
+          - os: windows-11-arm
+            arch: arm64
+            triplet: arm64-windows
+            cmake_arch: ARM64
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -148,24 +174,25 @@ jobs:
           path: |
             C:\vcpkg\installed
             ${{ runner.temp }}\vcpkg-archives
-          key: vcpkg-windows-x64-sdl2-freetype-openal-ogg-vorbis-theora-modplug-mpg123-zlib-v2
+          key: vcpkg-windows-${{ matrix.triplet }}-sdl2-freetype-openal-ogg-vorbis-theora-modplug-mpg123-zlib-v2
           restore-keys: |
-            vcpkg-windows-x64-
+            vcpkg-windows-${{ matrix.triplet }}-
 
       - name: Install vcpkg dependencies
         shell: pwsh
         run: |
-          $vcpkg = "C:\vcpkg\vcpkg.exe"
+          $vcpkgRoot = if ($env:VCPKG_INSTALLATION_ROOT) { $env:VCPKG_INSTALLATION_ROOT } else { "C:\vcpkg" }
+          $vcpkg = Join-Path $vcpkgRoot "vcpkg.exe"
           if (-not (Test-Path $vcpkg)) { throw "vcpkg not found at $vcpkg" }
           $archiveDir = Join-Path "${{ runner.temp }}" "vcpkg-archives"
           $env:VCPKG_DEFAULT_BINARY_CACHE = $archiveDir
           $env:VCPKG_DISABLE_METRICS = "1"
           $env:CMAKE_POLICY_VERSION_MINIMUM = "3.5"
           New-Item -ItemType Directory -Force -Path $archiveDir | Out-Null
-          & $vcpkg install sdl2 freetype openal-soft libogg libvorbis libtheora libmodplug mpg123 zlib --triplet x64-windows
+          & $vcpkg install sdl2 freetype openal-soft libogg libvorbis libtheora libmodplug mpg123 zlib --triplet ${{ matrix.triplet }}
           if ($LASTEXITCODE -ne 0) {
             Write-Host "=== vcpkg failed (exit $LASTEXITCODE); dumping error logs ==="
-            Get-ChildItem "C:\vcpkg\buildtrees\*\*-err.log", "C:\vcpkg\buildtrees\*\*-out.log" -ErrorAction SilentlyContinue |
+            Get-ChildItem (Join-Path $vcpkgRoot "buildtrees\*\*-err.log"), (Join-Path $vcpkgRoot "buildtrees\*\*-out.log") -ErrorAction SilentlyContinue |
               Sort-Object LastWriteTime -Descending |
               Select-Object -First 4 |
               ForEach-Object {
@@ -175,19 +202,18 @@ jobs:
             exit $LASTEXITCODE
           }
 
-      - name: Sync package-lock.json with workspace manifests
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-
       - name: Install npm dependencies
         run: npm ci
 
       - name: Configure native addon
         shell: pwsh
         run: |
-          cmake -S native -B build -G "Visual Studio 17 2022" -A x64 `
+          $vcpkgRoot = if ($env:VCPKG_INSTALLATION_ROOT) { $env:VCPKG_INSTALLATION_ROOT } else { "C:\vcpkg" }
+          cmake -S native -B build -A ${{ matrix.cmake_arch }} `
             -DCMAKE_BUILD_TYPE=RelWithDebInfo `
-            -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake `
-            -DVCPKG_TARGET_TRIPLET=x64-windows
+            -DCMAKE_TOOLCHAIN_FILE="$vcpkgRoot/scripts/buildsystems/vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }}
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build native addon
         shell: pwsh
@@ -202,12 +228,13 @@ jobs:
           if (-not (Test-Path "build\liblove_node.node")) {
             throw "Expected build/liblove_node.node was not produced"
           }
-          Copy-Item C:\vcpkg\installed\x64-windows\bin\*.dll build -Force
+          $vcpkgRoot = if ($env:VCPKG_INSTALLATION_ROOT) { $env:VCPKG_INSTALLATION_ROOT } else { "C:\vcpkg" }
+          Copy-Item (Join-Path $vcpkgRoot "installed\${{ matrix.triplet }}\bin\*.dll") build -Force
 
       - name: Package artifact
         shell: pwsh
         run: |
-          $pkg = "love-js-windows-x64"
+          $pkg = "love-js-windows-${{ matrix.arch }}"
           if (Test-Path dist) { Remove-Item -Recurse -Force dist }
           $stage = "dist\$pkg"
           New-Item -ItemType Directory -Force -Path "$stage\build" | Out-Null
@@ -215,11 +242,12 @@ jobs:
           Copy-Item build\*.dll "$stage\build\" -Force
           Copy-Item packages "$stage\packages" -Recurse -Force
           Copy-Item package.json, LICENSE-MIT, license.txt, readme.md $stage -Force
+          Set-Content -Path "$stage\love-js.cmd" -Value @('@echo off', 'node "%~dp0packages\cli\src\index.ts" %*') -Encoding ASCII
           Compress-Archive -Path $stage -DestinationPath "$pkg.zip" -Force
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: love-js-windows-x64
-          path: love-js-windows-x64.zip
+          name: love-js-windows-${{ matrix.arch }}
+          path: love-js-windows-${{ matrix.arch }}.zip
           if-no-files-found: error

@@ -88,6 +88,27 @@ node packages/cli/src/index.ts --version
 node packages/cli/src/index.ts --help
 ```
 
+## Prebuilt Release Targets (64-bit Desktop)
+
+Tagged releases (`11.5-js*`, `v*`) are built by GitHub Actions for **64-bit desktop** platforms only. Each platform archive bundles the native addon (`build/liblove_node.node`), the `packages/` runtime/CLI, `package.json`, licenses, and `readme.md`; macOS archives include relocated dylibs, and Windows archives include runtime DLLs plus a `love-js.cmd` launcher.
+
+| Target | Platform | Release asset |
+| --- | --- | --- |
+| Linux x64 | Ubuntu 24.04, x86_64 | `love-js-<tag>-linux-x64.tar.gz` |
+| Linux x64 AppImage | Ubuntu 24.04, x86_64 | `love-js-<tag>-x86_64.AppImage` |
+| Linux arm64 | Ubuntu 24.04 ARM, aarch64 | `love-js-<tag>-linux-arm64.tar.gz` |
+| Linux arm64 AppImage | Ubuntu 24.04 ARM, aarch64 | `love-js-<tag>-aarch64.AppImage` |
+| macOS arm64 | Apple Silicon | `love-js-<tag>-macos-arm64.tar.gz` |
+| macOS x64 | Intel | `love-js-<tag>-macos-x64.tar.gz` |
+| macOS Universal .app | arm64 + x86_64 (`love-js.app`) | `love-js-<tag>-macos.zip` |
+| Windows x64 | MSVC x64 | `love-js-<tag>-windows-x64.zip` |
+| Windows arm64 | MSVC ARM64 | `love-js-<tag>-windows-arm64.zip` |
+| Source tarball | Any platform | `love-js-<tag>-src.tar.gz` |
+
+Releases also publish `SHA256SUMS.txt` covering every asset.
+
+> **Scope:** 32-bit targets (x86, 32-bit ARM) are **not supported**, and mobile platforms (**iOS** and **Android**) are **out of scope for now**. Continuous integration builds and tests the same 64-bit Linux, macOS, and Windows matrix on every push and pull request.
+
 ## Minimal TypeScript Game
 
 A game is a folder containing `conf.ts` (optional) and `main.ts` (or `main.js`). Named ESM exports are installed as LÖVE callbacks, and the classic `love.load = ...` style is also supported.

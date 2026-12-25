@@ -153,7 +153,11 @@ if(WIN32)
 		endforeach()
 		file(GLOB LOVEJS_VS_LIB_CANDIDATES
 			"C:/Program Files/Microsoft Visual Studio/*/*/VC/Tools/MSVC/*/bin/Hostx64/x64/lib.exe"
+			"C:/Program Files/Microsoft Visual Studio/*/*/VC/Tools/MSVC/*/bin/Hostarm64/arm64/lib.exe"
+			"C:/Program Files/Microsoft Visual Studio/*/*/VC/Tools/MSVC/*/bin/Hostx64/arm64/lib.exe"
 			"C:/Program Files (x86)/Microsoft Visual Studio/*/*/VC/Tools/MSVC/*/bin/Hostx64/x64/lib.exe"
+			"C:/Program Files (x86)/Microsoft Visual Studio/*/*/VC/Tools/MSVC/*/bin/Hostarm64/arm64/lib.exe"
+			"C:/Program Files (x86)/Microsoft Visual Studio/*/*/VC/Tools/MSVC/*/bin/Hostx64/arm64/lib.exe"
 		)
 		list(APPEND LOVEJS_LIB_HINTS ${LOVEJS_VS_LIB_CANDIDATES})
 		find_program(LOVEJS_LIB_EXE NAMES lib.exe HINTS ${LOVEJS_LIB_HINTS})
@@ -165,7 +169,7 @@ if(WIN32)
 		endif()
 
 		if(CMAKE_SIZEOF_VOID_P EQUAL 8)
-			if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(ARM64|arm64|aarch64)$")
+			if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(ARM64|arm64|aarch64)$" OR CMAKE_GENERATOR_PLATFORM MATCHES "^(ARM64|arm64|aarch64)$")
 				set(NODE_API_MACHINE ARM64)
 			else()
 				set(NODE_API_MACHINE X64)
