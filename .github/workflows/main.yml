@@ -85,16 +85,8 @@ jobs:
           if-no-files-found: error
 
   macos:
-    name: macos-${{ matrix.arch }}
+    name: macos (x64 + arm64)
     runs-on: macos-15-intel
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: arm64
-            cross_arm64: true
-          - arch: x64
-            cross_arm64: false
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_INSTALL_CLEANUP: 1
@@ -102,14 +94,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install host build dependencies (x64)
-        if: ${{ !matrix.cross_arm64 }}
-        run: brew install cmake sdl2 freetype openal-soft libogg libvorbis theora libmodplug mpg123 pkg-config
-
-      - name: Install build tools and arm64 sysroot (cross-compile)
-        if: ${{ matrix.cross_arm64 }}
+      - name: Install host x64 dependencies and arm64 cross-compile sysroot
         run: |
-          brew install cmake pkg-config
+          brew install cmake sdl2 freetype openal-soft libogg libvorbis theora libmodplug mpg123 pkg-config
           python3 scripts/setup-macos-arm64-sysroot.py "$RUNNER_TEMP/arm64-sysroot" arm64_sequoia
 
       - name: Setup Node.js
@@ -122,15 +109,36 @@ jobs:
         run: npm ci
 
       - name: Build native addon (x64)
-        if: ${{ !matrix.cross_arm64 }}
         run: npm run build
 
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run tests (native x64)
+        env:
+          ALSOFT_DRIVERS: "null"
+        run: npm test
+
+      - name: Stage and package x64 artifact
+        run: |
+          set -euo pipefail
+          pkg="love-js-macos-x64"
+          rm -rf "dist/$pkg"
+          mkdir -p "dist/$pkg/build"
+          cp build/liblove_node.node "dist/$pkg/build/"
+          cp -R packages "dist/$pkg/packages"
+          cp package.json LICENSE-MIT license.txt readme.md "dist/$pkg/"
+          python3 scripts/package-macos-dylibs.py "dist/$pkg/build/liblove_node.node"
+          for f in "dist/$pkg/build/liblove_node.node" "dist/$pkg/build/libs"/*.dylib; do
+            lipo -archs "$f" | grep -qw "x86_64" || { echo "Expected x86_64 in $f"; exit 1; }
+          done
+          tar -C dist -czf "$pkg.tar.gz" "$pkg"
+
       - name: Cross-compile native addon (arm64)
-        if: ${{ matrix.cross_arm64 }}
         run: |
           set -euo pipefail
           SYSROOT="$RUNNER_TEMP/arm64-sysroot"
-          cmake -S native -B build \
+          cmake -S native -B build-arm64 \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DLOVEJS_MACOS_SYSROOT="$SYSROOT" \
@@ -152,43 +160,37 @@ jobs:
             -DFREETYPE_INCLUDE_DIR_ft2build="$SYSROOT/include/freetype2" \
             -DFREETYPE_INCLUDE_DIR_freetype2="$SYSROOT/include/freetype2" \
             -DFREETYPE_LIBRARY="$SYSROOT/lib/libfreetype.dylib"
-          cmake --build build --parallel
-          lipo -archs build/liblove_node.node | grep -qx "arm64"
+          cmake --build build-arm64 --parallel
+          lipo -archs build-arm64/liblove_node.node | grep -qx "arm64"
 
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Run tests (native x64)
-        if: ${{ !matrix.cross_arm64 }}
-        env:
-          ALSOFT_DRIVERS: "null"
-        run: npm test
-
-      - name: Stage and package artifact
+      - name: Stage and package arm64 artifact
         run: |
           set -euo pipefail
-          pkg="love-js-macos-${{ matrix.arch }}"
+          pkg="love-js-macos-arm64"
           rm -rf "dist/$pkg"
           mkdir -p "dist/$pkg/build"
-          cp build/liblove_node.node "dist/$pkg/build/"
+          cp build-arm64/liblove_node.node "dist/$pkg/build/"
           cp -R packages "dist/$pkg/packages"
           cp package.json LICENSE-MIT license.txt readme.md "dist/$pkg/"
-          if [ "${{ matrix.cross_arm64 }}" = "true" ]; then
-            LOVE_JS_DYLIB_SEARCH_DIRS="$RUNNER_TEMP/arm64-sysroot/lib" \
-              python3 scripts/package-macos-dylibs.py "dist/$pkg/build/liblove_node.node"
-            for f in "dist/$pkg/build/liblove_node.node" "dist/$pkg/build/libs"/*.dylib; do
-              lipo -archs "$f" | grep -qw "arm64" || { echo "Expected arm64 in $f"; exit 1; }
-            done
-          else
+          LOVE_JS_DYLIB_SEARCH_DIRS="$RUNNER_TEMP/arm64-sysroot/lib" \
             python3 scripts/package-macos-dylibs.py "dist/$pkg/build/liblove_node.node"
-          fi
+          for f in "dist/$pkg/build/liblove_node.node" "dist/$pkg/build/libs"/*.dylib; do
+            lipo -archs "$f" | grep -qw "arm64" || { echo "Expected arm64 in $f"; exit 1; }
+          done
           tar -C dist -czf "$pkg.tar.gz" "$pkg"
 
-      - name: Upload artifact
+      - name: Upload x64 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: love-js-macos-${{ matrix.arch }}
-          path: love-js-macos-${{ matrix.arch }}.tar.gz
+          name: love-js-macos-x64
+          path: love-js-macos-x64.tar.gz
+          if-no-files-found: error
+
+      - name: Upload arm64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: love-js-macos-arm64
+          path: love-js-macos-arm64.tar.gz
           if-no-files-found: error
 
   windows:
