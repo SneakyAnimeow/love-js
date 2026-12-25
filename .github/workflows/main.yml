@@ -86,15 +86,15 @@ jobs:
 
   macos:
     name: macos-${{ matrix.arch }}
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-15-intel
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
-            arch: arm64
-          - os: macos-15-intel
-            arch: x64
+          - arch: arm64
+            cross_arm64: true
+          - arch: x64
+            cross_arm64: false
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_INSTALL_CLEANUP: 1
@@ -102,8 +102,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install system dependencies
+      - name: Install host build dependencies (x64)
+        if: ${{ !matrix.cross_arm64 }}
         run: brew install cmake sdl2 freetype openal-soft libogg libvorbis theora libmodplug mpg123 pkg-config
+
+      - name: Install build tools and arm64 sysroot (cross-compile)
+        if: ${{ matrix.cross_arm64 }}
+        run: |
+          brew install cmake pkg-config
+          python3 scripts/setup-macos-arm64-sysroot.py "$RUNNER_TEMP/arm64-sysroot" arm64_sequoia
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -114,13 +121,45 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - name: Build native addon
+      - name: Build native addon (x64)
+        if: ${{ !matrix.cross_arm64 }}
         run: npm run build
+
+      - name: Cross-compile native addon (arm64)
+        if: ${{ matrix.cross_arm64 }}
+        run: |
+          set -euo pipefail
+          SYSROOT="$RUNNER_TEMP/arm64-sysroot"
+          cmake -S native -B build \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DLOVEJS_MACOS_SYSROOT="$SYSROOT" \
+            -DSDL2_DIR="$SYSROOT/lib/cmake/SDL2" \
+            -DOPENAL_INCLUDE_DIR="$SYSROOT/include" \
+            -DOPENAL_LIBRARY="$SYSROOT/lib/libopenal.dylib" \
+            -DMODPLUG_INCLUDE_DIR="$SYSROOT/include" \
+            -DMODPLUG_LIBRARY="$SYSROOT/lib/libmodplug.dylib" \
+            -DOGG_INCLUDE_DIR="$SYSROOT/include" \
+            -DOGG_LIBRARY="$SYSROOT/lib/libogg.dylib" \
+            -DVORBIS_INCLUDE_DIR="$SYSROOT/include" \
+            -DVORBIS_LIBRARY="$SYSROOT/lib/libvorbis.dylib" \
+            -DVORBISFILE_LIBRARY="$SYSROOT/lib/libvorbisfile.dylib" \
+            -DTHEORA_INCLUDE_DIR="$SYSROOT/include" \
+            -DTHEORA_LIBRARY="$SYSROOT/lib/libtheora.dylib" \
+            -DTHEORADEC_LIBRARY="$SYSROOT/lib/libtheoradec.dylib" \
+            -DMPG123_INCLUDE_DIR="$SYSROOT/include" \
+            -DMPG123_LIBRARY="$SYSROOT/lib/libmpg123.dylib" \
+            -DFREETYPE_INCLUDE_DIR_ft2build="$SYSROOT/include/freetype2" \
+            -DFREETYPE_INCLUDE_DIR_freetype2="$SYSROOT/include/freetype2" \
+            -DFREETYPE_LIBRARY="$SYSROOT/lib/libfreetype.dylib"
+          cmake --build build --parallel
+          lipo -archs build/liblove_node.node | grep -qx "arm64"
 
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Run tests
+      - name: Run tests (native x64)
+        if: ${{ !matrix.cross_arm64 }}
         env:
           ALSOFT_DRIVERS: "null"
         run: npm test
@@ -134,7 +173,15 @@ jobs:
           cp build/liblove_node.node "dist/$pkg/build/"
           cp -R packages "dist/$pkg/packages"
           cp package.json LICENSE-MIT license.txt readme.md "dist/$pkg/"
-          python3 scripts/package-macos-dylibs.py "dist/$pkg/build/liblove_node.node"
+          if [ "${{ matrix.cross_arm64 }}" = "true" ]; then
+            LOVE_JS_DYLIB_SEARCH_DIRS="$RUNNER_TEMP/arm64-sysroot/lib" \
+              python3 scripts/package-macos-dylibs.py "dist/$pkg/build/liblove_node.node"
+            for f in "dist/$pkg/build/liblove_node.node" "dist/$pkg/build/libs"/*.dylib; do
+              lipo -archs "$f" | grep -qw "arm64" || { echo "Expected arm64 in $f"; exit 1; }
+            done
+          else
+            python3 scripts/package-macos-dylibs.py "dist/$pkg/build/liblove_node.node"
+          fi
           tar -C dist -czf "$pkg.tar.gz" "$pkg"
 
       - name: Upload artifact

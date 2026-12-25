@@ -9,19 +9,43 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 if(APPLE)
 	enable_language(OBJC OBJCXX)
-	list(APPEND CMAKE_PREFIX_PATH
-		"/opt/homebrew"
-		"/opt/homebrew/opt/openal-soft"
-		"/usr/local"
-		"/usr/local/opt/openal-soft"
-	)
-	# Prefer Homebrew openal-soft dylib over Apple's deprecated OpenAL.framework
-	if(EXISTS "/opt/homebrew/opt/openal-soft/lib/libopenal.dylib")
-		set(OPENAL_INCLUDE_DIR "/opt/homebrew/opt/openal-soft/include" CACHE PATH "" FORCE)
-		set(OPENAL_LIBRARY "/opt/homebrew/opt/openal-soft/lib/libopenal.dylib" CACHE FILEPATH "" FORCE)
-	elseif(EXISTS "/usr/local/opt/openal-soft/lib/libopenal.dylib")
-		set(OPENAL_INCLUDE_DIR "/usr/local/opt/openal-soft/include" CACHE PATH "" FORCE)
-		set(OPENAL_LIBRARY "/usr/local/opt/openal-soft/lib/libopenal.dylib" CACHE FILEPATH "" FORCE)
+	if(LOVEJS_MACOS_SYSROOT)
+		# Isolated cross-compile sysroot (e.g. arm64 Homebrew bottles on an Intel host)
+		set(CMAKE_PREFIX_PATH "${LOVEJS_MACOS_SYSROOT}" "${LOVEJS_MACOS_SYSROOT}/opt/openal-soft" CACHE STRING "" FORCE)
+		set(CMAKE_IGNORE_PREFIX_PATH "/usr/local" "/opt/homebrew" CACHE STRING "" FORCE)
+		if(NOT OPENAL_INCLUDE_DIR AND EXISTS "${LOVEJS_MACOS_SYSROOT}/include/AL/al.h")
+			set(OPENAL_INCLUDE_DIR "${LOVEJS_MACOS_SYSROOT}/include" CACHE PATH "" FORCE)
+		endif()
+		if(NOT OPENAL_LIBRARY AND EXISTS "${LOVEJS_MACOS_SYSROOT}/lib/libopenal.dylib")
+			set(OPENAL_LIBRARY "${LOVEJS_MACOS_SYSROOT}/lib/libopenal.dylib" CACHE FILEPATH "" FORCE)
+		endif()
+		# Ensure LÖVE's Find*.cmake modules (which hardcode /usr/local in PATHS) pick the sysroot first
+		set(CMAKE_FIND_FRAMEWORK LAST)
+		foreach(_pkg_var IN ITEMS
+			MODPLUG_INCLUDE_DIR MODPLUG_LIBRARY
+			OGG_INCLUDE_DIR OGG_LIBRARY
+			VORBIS_INCLUDE_DIR VORBIS_LIBRARY VORBISFILE_LIBRARY
+			THEORA_INCLUDE_DIR THEORA_LIBRARY THEORADEC_LIBRARY
+			MPG123_INCLUDE_DIR MPG123_LIBRARY
+			FREETYPE_INCLUDE_DIR_ft2build FREETYPE_INCLUDE_DIR_freetype2 FREETYPE_LIBRARY
+		)
+			# Let find_path/find_library resolve from CMAKE_PREFIX_PATH with host prefixes ignored
+		endforeach()
+	else()
+		list(APPEND CMAKE_PREFIX_PATH
+			"/opt/homebrew"
+			"/opt/homebrew/opt/openal-soft"
+			"/usr/local"
+			"/usr/local/opt/openal-soft"
+		)
+		# Prefer Homebrew openal-soft dylib over Apple's deprecated OpenAL.framework
+		if(NOT OPENAL_LIBRARY AND EXISTS "/opt/homebrew/opt/openal-soft/lib/libopenal.dylib")
+			set(OPENAL_INCLUDE_DIR "/opt/homebrew/opt/openal-soft/include" CACHE PATH "" FORCE)
+			set(OPENAL_LIBRARY "/opt/homebrew/opt/openal-soft/lib/libopenal.dylib" CACHE FILEPATH "" FORCE)
+		elseif(NOT OPENAL_LIBRARY AND EXISTS "/usr/local/opt/openal-soft/lib/libopenal.dylib")
+			set(OPENAL_INCLUDE_DIR "/usr/local/opt/openal-soft/include" CACHE PATH "" FORCE)
+			set(OPENAL_LIBRARY "/usr/local/opt/openal-soft/lib/libopenal.dylib" CACHE FILEPATH "" FORCE)
+		endif()
 	endif()
 endif()
 

@@ -40,7 +40,20 @@ def is_system_path(path: str) -> bool:
 
 
 def fallback_dirs() -> list[str]:
-    dirs: list[str] = []
+    env_dirs = os.environ.get("LOVE_JS_DYLIB_SEARCH_DIRS", "").strip()
+    if env_dirs:
+        dirs: list[str] = []
+        for pattern in env_dirs.split(os.pathsep):
+            pattern = pattern.strip()
+            if not pattern:
+                continue
+            if "*" in pattern:
+                dirs.extend(sorted(glob.glob(pattern)))
+            else:
+                dirs.append(pattern)
+        return [d for d in dirs if os.path.isdir(d)]
+
+    dirs = []
     for pattern in HOMEBREW_FALLBACK_PATTERNS:
         if "*" in pattern:
             dirs.extend(sorted(glob.glob(pattern)))
@@ -196,6 +209,36 @@ def main() -> int:
                 os.chmod(dest, 0o644)
                 queue.append(resolved)
             edges[binary].append((dep, basename))
+
+    # sdl2-compat dynamically dlopens libSDL3.0.dylib at runtime (not listed in otool -L).
+    if any(name.startswith("libSDL2") for name in source_by_basename):
+        sdl3_candidates = [os.path.join(d, "libSDL3.0.dylib") for d in fallback_dirs()]
+        sdl3_real = first_existing(sdl3_candidates)
+        if sdl3_real and sdl3_real not in packaged_by_source:
+            sdl3_base = os.path.basename(sdl3_real)
+            packaged_by_source[sdl3_real] = sdl3_base
+            source_by_basename[sdl3_base] = sdl3_real
+            dest = os.path.join(libs_dir, sdl3_base)
+            if os.path.realpath(dest) != sdl3_real:
+                shutil.copyfile(sdl3_real, dest)
+            os.chmod(dest, 0o644)
+            edges[sdl3_real] = []
+            for dep in macho_dependencies(sdl3_real):
+                resolved = resolve_dependency(dep, sdl3_real, node)
+                basename = os.path.basename(resolved)
+                if resolved not in packaged_by_source:
+                    packaged_by_source[resolved] = basename
+                    source_by_basename[basename] = resolved
+                    d2 = os.path.join(libs_dir, basename)
+                    if os.path.realpath(d2) != resolved:
+                        shutil.copyfile(resolved, d2)
+                    os.chmod(d2, 0o644)
+                edges[sdl3_real].append((dep, basename))
+            if sdl3_base != "libSDL3.0.dylib":
+                link_path = os.path.join(libs_dir, "libSDL3.0.dylib")
+                if os.path.lexists(link_path):
+                    os.unlink(link_path)
+                os.symlink(sdl3_base, link_path)
 
     # Rewrite the addon's references to point into its sibling libs/ directory.
     for old_dep, target_basename in edges.get(node, []):
