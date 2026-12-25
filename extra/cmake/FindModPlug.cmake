@@ -14,7 +14,7 @@ find_path(MODPLUG_INCLUDE_DIR
 	PATH_SUFFIXES include
 	PATHS ${MODPLUG_SEARCH_PATHS})
 
-# Modified for love-js (11.5-js): support Windows vcpkg library name (libmodplug).
+# Modified for love-js (11.5): support Windows vcpkg library name (libmodplug).
 # Modifications Copyright (c) 2026 SneakyAnimeow — MIT License (see LICENSE-MIT).
 
 find_library(MODPLUG_LIBRARY

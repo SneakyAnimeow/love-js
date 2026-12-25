@@ -1,4 +1,4 @@
-love-js 11.5-js [Mysterious Mysteries]
+love-js 11.5 [Mysterious Mysteries]
 --------------------------------------
 
 Fork release based on LOVE 11.5 [Mysterious Mysteries].

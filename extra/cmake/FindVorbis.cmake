@@ -14,7 +14,7 @@ find_path(VORBIS_INCLUDE_DIR vorbis/vorbisfile.h
 	PATH_SUFFIXES include
 	PATHS ${VORBIS_SEARCH_PATHS})
 
-# Modified for love-js (11.5-js): support Windows vcpkg library names (libvorbis/libvorbisfile).
+# Modified for love-js (11.5): support Windows vcpkg library names (libvorbis/libvorbisfile).
 # Modifications Copyright (c) 2026 SneakyAnimeow — MIT License (see LICENSE-MIT).
 
 find_library(VORBIS_LIBRARY

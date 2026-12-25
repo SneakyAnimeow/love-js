@@ -1,6 +1,6 @@
 # Migrating LÖVE 11.5 Lua Games to love-js (TypeScript / JavaScript)
 
-This guide covers the practical differences between upstream LÖVE 11.5 (Lua/LuaJIT) and **love-js 11.5-js**, where the same C++ engine runs on Node.js with JavaScript/TypeScript game code.
+This guide covers the practical differences between upstream LÖVE 11.5 (Lua/LuaJIT) and **love-js 11.5**, where the same C++ engine runs on Node.js with JavaScript/TypeScript game code.
 
 The good news: almost all LÖVE APIs keep their LÖVE 11.5 names, arguments, and semantics (including where LÖVE uses 1-based indices). Most porting work is mechanical Lua → TypeScript syntax translation plus adopting Node.js async patterns.
 

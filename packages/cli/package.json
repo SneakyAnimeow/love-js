@@ -1,6 +1,6 @@
 {
   "name": "@love-js/cli",
-  "version": "11.5.0-js",
+  "version": "11.5.0",
   "license": "MIT AND Zlib",
   "repository": {
     "type": "git",
@@ -15,6 +15,6 @@
     "love-js": "./src/index.ts"
   },
   "dependencies": {
-    "@love-js/love": "11.5.0-js"
+    "@love-js/love": "11.5.0"
   }
 }

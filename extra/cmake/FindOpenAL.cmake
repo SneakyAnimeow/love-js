@@ -17,7 +17,7 @@ find_path(OPENAL_INCLUDE_DIR
 	PATH_SUFFIXES include
 	PATHS ${OPENAL_SEARCH_PATHS})
 
-# Modified for love-js (11.5-js): support Windows OpenAL Soft library names (OpenAL32/soft_oal).
+# Modified for love-js (11.5): support Windows OpenAL Soft library names (OpenAL32/soft_oal).
 # Modifications Copyright (c) 2026 SneakyAnimeow — MIT License (see LICENSE-MIT).
 
 find_library(OPENAL_LIBRARY

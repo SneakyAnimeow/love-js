@@ -35,7 +35,7 @@ function usage() {
 Options:
   --os <os>           Target operating system (linux, darwin, win32)
   --cpu <cpu>         Target CPU architecture (x64, arm64)
-  --version <semver>  Package version (e.g. 11.5.0-js)
+  --version <semver>  Package version (e.g. 11.5.0)
   --stage <dir>       Staged build directory containing build/liblove_node.node
   --out <dir>         Output package directory (recreated)
   --scope <scope>     npm scope (default: @love-js)

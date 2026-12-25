@@ -1,7 +1,7 @@
 love-js Dual Licensing Notice
 =============================
 
-love-js (11.5-js) is a Node.js/TypeScript fork of LÖVE 11.5.
+love-js (11.5) is a Node.js/TypeScript fork of LÖVE 11.5.
 
 All new love-js code (including files under native/, packages/, examples/,
 tests/, docs/, .github/workflows/, and src/common/ScriptRef.h) and all

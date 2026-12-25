@@ -19,7 +19,7 @@
  **/
 
 /*
- * Modified for love-js (11.5-js, Node.js/TypeScript fork of LÖVE):
+ * Modified for love-js (11.5, Node.js/TypeScript fork of LÖVE):
  * Inline ogg_stream_check on MSVC where vcpkg's libogg DLL omits the symbol export.
  * Modifications Copyright (c) 2026 SneakyAnimeow — MIT License (see LICENSE-MIT).
  * This is an altered source version and is not the original LÖVE software.

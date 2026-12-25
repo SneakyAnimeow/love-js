@@ -1,11 +1,11 @@
-# love-js 11.5-js (LÖVE 11.5 on Node.js / TypeScript)
+# love-js 11.5 (LÖVE 11.5 on Node.js / TypeScript)
 
 [![CI workflow](https://github.com/SneakyAnimeow/love-js/actions/workflows/main.yml/badge.svg)](https://github.com/SneakyAnimeow/love-js/actions/workflows/main.yml)
 [![Releases](https://img.shields.io/github/v/release/SneakyAnimeow/love-js?label=release)](https://github.com/SneakyAnimeow/love-js/releases)
 [![License: MIT + Zlib](https://img.shields.io/badge/license-MIT%20%2B%20Zlib-blue.svg)](#dual-licensing--attribution)
 [![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodejs&logoColor=white)](https://nodejs.org/)
 
-**love-js 11.5-js** is an altered fork of [LÖVE 11.5 (Mysterious Mysteries)](https://github.com/love2d/love) that replaces the Lua/LuaJIT scripting runtime with **JavaScript/TypeScript on Node.js**. The original LÖVE C++ engine is compiled as a Lua-free static core (`LOVE_NO_LUA` / `liblove_core.a`) and exposed to Node.js through a context-aware Node-API (`NAPI_VERSION=9`) native addon (`build/liblove_node.node`), while a TypeScript runtime layer ports LÖVE's boot, configuration, callback, event, shader, video, thread, and No Game logic to Node.js.
+**love-js 11.5** is a Node.js / TypeScript port & fork of [LÖVE 11.5 (Mysterious Mysteries)](https://github.com/love2d/love) that replaces the Lua/LuaJIT scripting runtime with **JavaScript/TypeScript on Node.js**. The original LÖVE C++ engine is compiled as a Lua-free static core (`LOVE_NO_LUA` / `liblove_core.a`) and exposed to Node.js through a context-aware Node-API (`NAPI_VERSION=9`) native addon (`build/liblove_node.node`), while a TypeScript runtime layer ports LÖVE's boot, configuration, callback, event, shader, video, thread, and No Game logic to Node.js.
 
 The result is LÖVE 11.5 feature parity across all 19 engine modules, with Node.js's ecosystem (async/await, `setTimeout`, `fetch`, npm packages, `worker_threads`) available alongside the classic 60fps game loop.
 
@@ -42,9 +42,9 @@ The `publish-npm` job in `.github/workflows/release.yml` publishes the six platf
 
 1. Create the `@love-js` organization on npm, **or** set the repository variable `NPM_SCOPE` to `@<your-npm-user>` to publish under your own scope.
 2. Create an npm automation/granular access token with publish permission for that scope and add it as the repository secret `NPM_TOKEN`.
-3. Push a release tag such as `11.5-js` (or run the `release` workflow manually).
+3. Push a release tag such as `v11.5.0` or `11.5` (or run the `release` workflow manually).
 
-The npm version is derived from the release tag: `11.5-js` becomes `11.5.0-js`, a leading `v` is stripped, and an already valid SemVer tag (e.g. `11.5.0-js.1`) is kept as-is.
+The npm version is derived from the release tag: `11.5` becomes `11.5.0`, a leading `v` is stripped, and an already valid SemVer tag (e.g. `11.5.0`) is kept as-is.
 
 ## Feature Parity
 
@@ -127,7 +127,7 @@ node packages/cli/src/index.ts --help
 
 ## Prebuilt Release Targets (64-bit Desktop)
 
-Tagged releases (`11.5-js*`, `v*`) are built by GitHub Actions for **64-bit desktop** platforms only. Each platform archive bundles the native addon (`build/liblove_node.node`), the `packages/` runtime/CLI, `package.json`, licenses, and `readme.md`; macOS archives include relocated dylibs, and Windows archives include runtime DLLs plus a `love-js.cmd` launcher.
+Tagged releases (`v*`, `11.*`) are built by GitHub Actions for **64-bit desktop** platforms only. Each platform archive bundles the native addon (`build/liblove_node.node`), the `packages/` runtime/CLI, `package.json`, licenses, and `readme.md`; macOS archives include relocated dylibs, and Windows archives include runtime DLLs plus a `love-js.cmd` launcher.
 
 | Target | Platform | Release asset |
 | --- | --- | --- |

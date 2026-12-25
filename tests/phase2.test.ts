@@ -337,7 +337,7 @@ describe("Phase 2: math, image, font, full graphics, and nogame", () => {
 
       const parsed = JSON.parse(out.split("\n").pop()!);
       expect(parsed.code).toBe(0);
-      expect(parsed.title).toMatch(/LÖVE 11\.5-js/i);
+      expect(parsed.title).toMatch(/LÖVE 11\.5/i);
     });
   });
 });

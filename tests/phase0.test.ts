@@ -17,7 +17,7 @@ describe("Phase 0: Lua-free love_core + context-aware Node-API addon", () => {
     expect(minor).toBeGreaterThanOrEqual(5);
     expect(typeof rev).toBe("number");
     expect(codename).toBe("Mysterious Mysteries");
-    expect(love._version).toBe(`${major}.${minor}-js`);
+    expect(love._version).toBe(`${major}.${minor}`);
   });
 
   it("loads cleanly inside a worker_thread (context-aware N-API)", async () => {

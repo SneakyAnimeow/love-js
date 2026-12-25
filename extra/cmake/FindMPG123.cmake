@@ -14,7 +14,7 @@ find_path(MPG123_INCLUDE_DIR
 	PATH_SUFFIXES include
 	PATHS ${MPG123_SEARCH_PATHS})
 
-# Modified for love-js (11.5-js): support Windows vcpkg library name (libmpg123).
+# Modified for love-js (11.5): support Windows vcpkg library name (libmpg123).
 # Modifications Copyright (c) 2026 SneakyAnimeow — MIT License (see LICENSE-MIT).
 
 find_library(MPG123_LIBRARY

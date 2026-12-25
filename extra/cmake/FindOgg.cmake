@@ -14,7 +14,7 @@ find_path(OGG_INCLUDE_DIR
 	PATH_SUFFIXES include
 	PATHS ${OGG_SEARCH_PATHS})
 
-# Modified for love-js (11.5-js): support Windows vcpkg library name (libogg).
+# Modified for love-js (11.5): support Windows vcpkg library name (libogg).
 # Modifications Copyright (c) 2026 SneakyAnimeow — MIT License (see LICENSE-MIT).
 
 find_library(OGG_LIBRARY

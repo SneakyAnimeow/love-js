@@ -59,7 +59,7 @@ static napi_value w_isVersionCompatible(napi_env rawEnv, napi_callback_info info
 		{
 			std::string v(love::VERSION_COMPATIBILITY[i]);
 
-			// Direct exact match first (e.g. "11.5-js" against "11.5-js").
+			// Direct exact match first (e.g. "11.5" against "11.5").
 			if (isString && rawVersion == v)
 				return Napi::Boolean::New(env, true);
 

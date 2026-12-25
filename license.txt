@@ -3,7 +3,7 @@ Licensing information
 
 This distribution contains code from the following projects (full license text below):
 
- - love-js (11.5-js — Node.js/TypeScript fork of LÖVE 11.5)
+ - love-js (11.5 — Node.js/TypeScript fork of LÖVE 11.5)
 	Website: https://github.com/SneakyAnimeow/love-js
 	License: MIT (new code & modifications; upstream LÖVE core remains zlib)
 	Copyright (c) 2026 SneakyAnimeow

@@ -19,7 +19,7 @@
  **/
 
 /*
- * Modified for love-js (11.5-js, Node.js/TypeScript fork of LÖVE):
+ * Modified for love-js (11.5, Node.js/TypeScript fork of LÖVE):
  * Decoupled from Lua under LOVE_NO_LUA for Node-API integration.
  * Modifications Copyright (c) 2026 SneakyAnimeow — MIT License (see LICENSE-MIT).
  * This is an altered source version and is not the original LÖVE software.

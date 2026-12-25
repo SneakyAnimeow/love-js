@@ -3,8 +3,8 @@ name: release
 on:
   push:
     tags:
-      - '11.5-js*'
       - 'v*'
+      - '11.*'
   workflow_dispatch:
     inputs:
       tag:
@@ -508,7 +508,7 @@ jobs:
               echo ""
               echo "1. Create the \`@love-js\` organization/scope on npm, or set the repository variable \`NPM_SCOPE\` to \`@<your-npm-user>\`."
               echo "2. Create an npm automation/granular publish token and add it as the repository secret \`NPM_TOKEN\`."
-              echo "3. Push a release tag such as \`11.5-js\` (or re-run this workflow)."
+              echo "3. Push a release tag such as \`v11.5.0\` or \`11.5\` (or re-run this workflow)."
             } >> "$GITHUB_STEP_SUMMARY"
             echo "NPM_TOKEN is not configured; skipping npm publish."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
