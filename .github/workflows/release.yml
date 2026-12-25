@@ -93,131 +93,8 @@ jobs:
             love-js-*-${{ matrix.appimage_arch }}.AppImage
           if-no-files-found: error
 
-  build-macos:
-    name: build-macos (x64 + arm64 + universal)
-    runs-on: macos-15-intel
-    env:
-      RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
-      HOMEBREW_NO_AUTO_UPDATE: 1
-      HOMEBREW_NO_INSTALL_CLEANUP: 1
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install host x64 dependencies and arm64 cross-compile sysroot
-        run: |
-          brew install cmake sdl2 freetype openal-soft libogg libvorbis theora libmodplug mpg123 pkg-config
-          python3 scripts/setup-macos-arm64-sysroot.py "$RUNNER_TEMP/arm64-sysroot" arm64_sequoia
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install npm dependencies
-        run: npm ci
-
-      - name: Build native addon (x64)
-        run: npm run build
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Run tests (native x64)
-        env:
-          ALSOFT_DRIVERS: "null"
-        run: npm test
-
-      - name: Stage and package x64 release artifact
-        run: |
-          set -euo pipefail
-          pkg="love-js-${RELEASE_TAG}-macos-x64"
-          rm -rf "dist/$pkg"
-          mkdir -p "dist/$pkg/build"
-          cp build/liblove_node.node "dist/$pkg/build/"
-          cp -R packages "dist/$pkg/packages"
-          cp package.json LICENSE-MIT license.txt readme.md "dist/$pkg/"
-          python3 scripts/package-macos-dylibs.py "dist/$pkg/build/liblove_node.node"
-          for f in "dist/$pkg/build/liblove_node.node" "dist/$pkg/build/libs"/*.dylib; do
-            lipo -archs "$f" | grep -qw "x86_64" || { echo "Expected x86_64 in $f"; exit 1; }
-          done
-          tar -C dist -czf "$pkg.tar.gz" "$pkg"
-
-      - name: Cross-compile native addon (arm64)
-        run: |
-          set -euo pipefail
-          SYSROOT="$RUNNER_TEMP/arm64-sysroot"
-          cmake -S native -B build-arm64 \
-            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-            -DCMAKE_OSX_ARCHITECTURES=arm64 \
-            -DLOVEJS_MACOS_SYSROOT="$SYSROOT" \
-            -DSDL2_DIR="$SYSROOT/lib/cmake/SDL2" \
-            -DOPENAL_INCLUDE_DIR="$SYSROOT/include" \
-            -DOPENAL_LIBRARY="$SYSROOT/lib/libopenal.dylib" \
-            -DMODPLUG_INCLUDE_DIR="$SYSROOT/include" \
-            -DMODPLUG_LIBRARY="$SYSROOT/lib/libmodplug.dylib" \
-            -DOGG_INCLUDE_DIR="$SYSROOT/include" \
-            -DOGG_LIBRARY="$SYSROOT/lib/libogg.dylib" \
-            -DVORBIS_INCLUDE_DIR="$SYSROOT/include" \
-            -DVORBIS_LIBRARY="$SYSROOT/lib/libvorbis.dylib" \
-            -DVORBISFILE_LIBRARY="$SYSROOT/lib/libvorbisfile.dylib" \
-            -DTHEORA_INCLUDE_DIR="$SYSROOT/include" \
-            -DTHEORA_LIBRARY="$SYSROOT/lib/libtheora.dylib" \
-            -DTHEORADEC_LIBRARY="$SYSROOT/lib/libtheoradec.dylib" \
-            -DMPG123_INCLUDE_DIR="$SYSROOT/include" \
-            -DMPG123_LIBRARY="$SYSROOT/lib/libmpg123.dylib" \
-            -DFREETYPE_INCLUDE_DIR_ft2build="$SYSROOT/include/freetype2" \
-            -DFREETYPE_INCLUDE_DIR_freetype2="$SYSROOT/include/freetype2" \
-            -DFREETYPE_LIBRARY="$SYSROOT/lib/libfreetype.dylib"
-          cmake --build build-arm64 --parallel
-          lipo -archs build-arm64/liblove_node.node | grep -qx "arm64"
-
-      - name: Stage and package arm64 release artifact
-        run: |
-          set -euo pipefail
-          pkg="love-js-${RELEASE_TAG}-macos-arm64"
-          rm -rf "dist/$pkg"
-          mkdir -p "dist/$pkg/build"
-          cp build-arm64/liblove_node.node "dist/$pkg/build/"
-          cp -R packages "dist/$pkg/packages"
-          cp package.json LICENSE-MIT license.txt readme.md "dist/$pkg/"
-          LOVE_JS_DYLIB_SEARCH_DIRS="$RUNNER_TEMP/arm64-sysroot/lib" \
-            python3 scripts/package-macos-dylibs.py "dist/$pkg/build/liblove_node.node"
-          for f in "dist/$pkg/build/liblove_node.node" "dist/$pkg/build/libs"/*.dylib; do
-            lipo -archs "$f" | grep -qw "arm64" || { echo "Expected arm64 in $f"; exit 1; }
-          done
-          tar -C dist -czf "$pkg.tar.gz" "$pkg"
-
-      - name: Build universal macOS app bundle
-        run: |
-          set -euo pipefail
-          bash scripts/package-macos-universal.sh \
-            "dist/love-js-${RELEASE_TAG}-macos-arm64" \
-            "dist/love-js-${RELEASE_TAG}-macos-x64" \
-            "love-js-${RELEASE_TAG}-macos.zip" \
-            "${RELEASE_TAG}"
-
-      - name: Upload x64 release artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-macos-x64
-          path: love-js-*-macos-x64.tar.gz
-          if-no-files-found: error
-
-      - name: Upload arm64 release artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-macos-arm64
-          path: love-js-*-macos-arm64.tar.gz
-          if-no-files-found: error
-
-      - name: Upload universal macOS artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-macos-universal
-          path: love-js-*-macos.zip
-          if-no-files-found: error
+  # macOS builds (native arm64 + cross-compiled x64 + Universal .app) and darwin npm packages
+  # are built and published by Cirrus CI (.cirrus.yml).
 
   build-windows:
     name: build-windows-${{ matrix.arch }}
@@ -359,7 +236,6 @@ jobs:
     name: publish-release
     needs:
       - build-linux
-      - build-macos
       - build-windows
       - source-tarball
     runs-on: ubuntu-24.04
@@ -444,9 +320,6 @@ jobs:
             dist/love-js-*-x86_64.AppImage
             dist/love-js-*-linux-arm64.tar.gz
             dist/love-js-*-aarch64.AppImage
-            dist/love-js-*-macos-arm64.tar.gz
-            dist/love-js-*-macos-x64.tar.gz
-            dist/love-js-*-macos.zip
             dist/love-js-*-windows-x64.zip
             dist/love-js-*-windows-arm64.zip
             dist/love-js-*-src.tar.gz
@@ -456,7 +329,6 @@ jobs:
     name: publish-npm
     needs:
       - build-linux
-      - build-macos
       - build-windows
     runs-on: ubuntu-24.04
     permissions:
@@ -510,14 +382,6 @@ jobs:
           path: dist/artifacts
           merge-multiple: true
 
-      - name: Download macOS artifacts
-        if: steps.npm-config.outputs.enabled == 'true'
-        uses: actions/download-artifact@v4
-        with:
-          pattern: 'release-macos-*'
-          path: dist/artifacts
-          merge-multiple: true
-
       - name: Download Windows artifacts
         if: steps.npm-config.outputs.enabled == 'true'
         uses: actions/download-artifact@v4
@@ -559,20 +423,15 @@ jobs:
           rm -rf dist/npm dist/npm-packages dist/npm-staged
           mkdir -p \
             dist/npm/linux-x64 dist/npm/linux-arm64 \
-            dist/npm/darwin-arm64 dist/npm/darwin-x64 \
             dist/npm/win32-x64 dist/npm/win32-arm64
 
           LINUX_X64_STAGE="dist/npm/linux-x64/love-js-${RELEASE_TAG}-linux-x64"
           LINUX_ARM64_STAGE="dist/npm/linux-arm64/love-js-${RELEASE_TAG}-linux-arm64"
-          DARWIN_ARM64_STAGE="dist/npm/darwin-arm64/love-js-${RELEASE_TAG}-macos-arm64"
-          DARWIN_X64_STAGE="dist/npm/darwin-x64/love-js-${RELEASE_TAG}-macos-x64"
           WIN32_X64_STAGE="dist/npm/win32-x64/love-js-${RELEASE_TAG}-windows-x64"
           WIN32_ARM64_STAGE="dist/npm/win32-arm64/love-js-${RELEASE_TAG}-windows-arm64"
 
           tar -C dist/npm/linux-x64 -xzf "dist/artifacts/love-js-${RELEASE_TAG}-linux-x64.tar.gz"
           tar -C dist/npm/linux-arm64 -xzf "dist/artifacts/love-js-${RELEASE_TAG}-linux-arm64.tar.gz"
-          tar -C dist/npm/darwin-arm64 -xzf "dist/artifacts/love-js-${RELEASE_TAG}-macos-arm64.tar.gz"
-          tar -C dist/npm/darwin-x64 -xzf "dist/artifacts/love-js-${RELEASE_TAG}-macos-x64.tar.gz"
           unzip -q "dist/artifacts/love-js-${RELEASE_TAG}-windows-x64.zip" -d dist/npm/win32-x64
           unzip -q "dist/artifacts/love-js-${RELEASE_TAG}-windows-arm64.zip" -d dist/npm/win32-arm64
 
@@ -628,8 +487,6 @@ jobs:
 
           publish_native linux x64 "$LINUX_X64_STAGE"
           publish_native linux arm64 "$LINUX_ARM64_STAGE"
-          publish_native darwin arm64 "$DARWIN_ARM64_STAGE"
-          publish_native darwin x64 "$DARWIN_X64_STAGE"
           publish_native win32 x64 "$WIN32_X64_STAGE"
           publish_native win32 arm64 "$WIN32_ARM64_STAGE"
 

@@ -218,7 +218,8 @@ def main() -> int:
                 os.unlink(alias_link)
             os.symlink(extracted_dirs[canonical], alias_link)
 
-    # Verify key arm64 dylibs exist and are arm64
+    # Verify key dylibs exist and match the target architecture
+    expected_arch = "arm64" if bottle_tag.startswith("arm64_") else "x86_64"
     key_dylibs = [
         os.path.join(sysroot, "lib", "libSDL2.dylib"),
         os.path.join(sysroot, "lib", "libopenal.dylib"),
@@ -226,12 +227,12 @@ def main() -> int:
     ]
     for d in key_dylibs:
         if not os.path.exists(d):
-            raise RuntimeError(f"Expected arm64 library missing in sysroot: {d}")
+            raise RuntimeError(f"Expected {expected_arch} library missing in sysroot: {d}")
         archs = run(["lipo", "-archs", os.path.realpath(d)], capture=True).stdout.strip().split()
-        if "arm64" not in archs:
-            raise RuntimeError(f"Library {d} is not arm64 (got: {archs})")
+        if expected_arch not in archs:
+            raise RuntimeError(f"Library {d} is not {expected_arch} (got: {archs})")
 
-    print(f"macOS arm64 sysroot ready at {sysroot}")
+    print(f"macOS {expected_arch} sysroot ready at {sysroot}")
     return 0
 
 
