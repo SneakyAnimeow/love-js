@@ -6,11 +6,12 @@ version: 2.1
 jobs:
   macos-build:
     macos:
-      xcode: "27.1.0"
+      xcode: "16.4.0"
     resource_class: m4pro.medium
     environment:
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      MACOSX_DEPLOYMENT_TARGET: "15.0"
       VCPKG_DISABLE_METRICS: "1"
       CMAKE_POLICY_VERSION_MINIMUM: "3.5"
       NPM_SCOPE: "@love-js"
@@ -56,6 +57,7 @@ jobs:
             for f in "dist/$pkg/build/liblove_node.node" "dist/$pkg/build/libs"/*.dylib; do
               lipo -archs "$f" | grep -qw "arm64" || { echo "Expected arm64 in $f"; exit 1; }
             done
+            node -e "const love = require('./dist/${pkg}/build/liblove_node.node'); console.log('Staged arm64 addon OK:', love.getVersion());"
             mkdir -p release-artifacts
             tar -C dist -czf "release-artifacts/${pkg}.tar.gz" "$pkg"
 

@@ -210,12 +210,16 @@ def main() -> int:
                 queue.append(resolved)
             edges[binary].append((dep, basename))
 
-    # sdl2-compat dynamically dlopens libSDL3.0.dylib at runtime (not listed in otool -L).
+    # sdl2-compat dynamically dlopens @loader_path/libSDL3.dylib at runtime (not listed in otool -L).
     if any(name.startswith("libSDL2") for name in source_by_basename):
-        sdl3_candidates = [os.path.join(d, "libSDL3.0.dylib") for d in fallback_dirs()]
+        sdl3_candidates = [
+            os.path.join(d, fname)
+            for d in fallback_dirs()
+            for fname in ("libSDL3.0.dylib", "libSDL3.dylib")
+        ]
         sdl3_real = first_existing(sdl3_candidates)
         if sdl3_real and sdl3_real not in packaged_by_source:
-            sdl3_base = os.path.basename(sdl3_real)
+            sdl3_base = "libSDL3.dylib"
             packaged_by_source[sdl3_real] = sdl3_base
             source_by_basename[sdl3_base] = sdl3_real
             dest = os.path.join(libs_dir, sdl3_base)
@@ -234,11 +238,10 @@ def main() -> int:
                         shutil.copyfile(resolved, d2)
                     os.chmod(d2, 0o644)
                 edges[sdl3_real].append((dep, basename))
-            if sdl3_base != "libSDL3.0.dylib":
-                link_path = os.path.join(libs_dir, "libSDL3.0.dylib")
-                if os.path.lexists(link_path):
-                    os.unlink(link_path)
-                os.symlink(sdl3_base, link_path)
+            link_path = os.path.join(libs_dir, "libSDL3.0.dylib")
+            if os.path.lexists(link_path):
+                os.unlink(link_path)
+            os.symlink("libSDL3.dylib", link_path)
 
     # Rewrite the addon's references to point into its sibling libs/ directory.
     for old_dep, target_basename in edges.get(node, []):

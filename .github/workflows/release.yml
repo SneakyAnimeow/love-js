@@ -396,6 +396,11 @@ jobs:
         run: |
           set -euo pipefail
 
+          # Compile @love-js/love TypeScript runtime to plain ESM JavaScript (dist/*.js)
+          # because Node 22 does not allow type-stripping .ts files inside node_modules.
+          npm ci --ignore-scripts
+          npm run build:js
+
           NPM_VERSION="$(node - "$RELEASE_TAG" <<'NODE'
           const tag = (process.argv[2] || '').trim();
           const v = tag.replace(/^v/i, '');
@@ -495,7 +500,7 @@ jobs:
             local dst="dist/npm-staged/love"
             rm -rf "$dst"
             mkdir -p "$dst"
-            cp -R packages/love/src "$dst/src"
+            cp -R packages/love/dist "$dst/dist"
             cp -R packages/love/types "$dst/types"
             cp -R packages/love/bin "$dst/bin"
             cp LICENSE-MIT license.txt readme.md "$dst/"
@@ -522,8 +527,19 @@ jobs:
             ...pkg,
             name: `${scope}/love`,
             version,
+            main: './dist/index.js',
+            types: './types/love.d.ts',
+            bin: { 'love-js': './bin/love-js.mjs' },
+            exports: {
+              '.': { types: './types/love.d.ts', default: './dist/index.js' },
+              './enet': { types: './types/enet.d.ts', default: './dist/enet.js' },
+              './socket': { types: './types/socket.d.ts', default: './dist/compat/socket.js' },
+              './utf8': { types: './types/utf8.d.ts', default: './dist/compat/utf8.js' },
+              './cli': './dist/cli.js',
+              './package.json': './package.json',
+            },
             optionalDependencies,
-            files: ['src', 'types', 'bin', 'LICENSE-MIT', 'license.txt', 'readme.md'],
+            files: ['dist', 'types', 'bin', 'LICENSE-MIT', 'license.txt', 'readme.md'],
             publishConfig: { access: 'public' },
           };
           delete out.private;
@@ -531,7 +547,7 @@ jobs:
           delete out.devDependencies;
           fs.writeFileSync(path.join(dst, 'package.json'), JSON.stringify(out, null, 2) + '\n');
           if (scope !== '@love-js') {
-            for (const rel of ['src/index.ts', 'src/loader.ts']) {
+            for (const rel of ['dist/index.js', 'dist/loader.js', 'dist/cli.js']) {
               const p = path.join(dst, rel);
               const content = fs.readFileSync(p, 'utf8').replaceAll('@love-js/', `${scope}/`);
               fs.writeFileSync(p, content);
@@ -543,7 +559,7 @@ jobs:
           stage_cli_pkg() {
             local dst="dist/npm-staged/cli"
             rm -rf "$dst"
-            mkdir -p "$dst/src"
+            mkdir -p "$dst/bin"
             cp LICENSE-MIT license.txt readme.md "$dst/"
             DST="$dst" NPM_SCOPE="$NPM_SCOPE" NPM_VERSION="$NPM_VERSION" node <<'NODE'
           const fs = require('node:fs');
@@ -556,8 +572,9 @@ jobs:
             ...pkg,
             name: `${scope}/cli`,
             version,
+            bin: { 'love-js': './bin/love-js.mjs' },
             dependencies: { [`${scope}/love`]: version },
-            files: ['src', 'LICENSE-MIT', 'license.txt', 'readme.md'],
+            files: ['bin', 'LICENSE-MIT', 'license.txt', 'readme.md'],
             publishConfig: { access: 'public' },
           };
           delete out.private;
@@ -575,8 +592,8 @@ jobs:
             'await runCli(love, resolve(lovePkgDir, ".."), lovePkgDir);',
             '',
           ].join('\n');
-          fs.writeFileSync(path.join(dst, 'src/index.ts'), cliEntry);
-          fs.chmodSync(path.join(dst, 'src/index.ts'), 0o755);
+          fs.writeFileSync(path.join(dst, 'bin/love-js.mjs'), cliEntry);
+          fs.chmodSync(path.join(dst, 'bin/love-js.mjs'), 0o755);
           NODE
           }
 

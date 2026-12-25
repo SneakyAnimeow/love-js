@@ -11,10 +11,11 @@ import { pathToFileURL } from "node:url";
 
 const SCHEME = "lovefs:///";
 const EXTENSIONS = ["", ".ts", ".mts", ".js", ".mjs", ".cjs", ".json", "/index.ts", "/index.js"];
-const LOVE_ENTRY_URL = new URL("./index.ts", import.meta.url).href;
-const LOVE_ENET_URL = new URL("./enet.ts", import.meta.url).href;
-const LOVE_SOCKET_URL = new URL("./compat/socket.ts", import.meta.url).href;
-const LOVE_UTF8_URL = new URL("./compat/utf8.ts", import.meta.url).href;
+const SELF_EXT = import.meta.url.endsWith(".ts") ? ".ts" : ".js";
+const LOVE_ENTRY_URL = new URL(`./index${SELF_EXT}`, import.meta.url).href;
+const LOVE_ENET_URL = new URL(`./enet${SELF_EXT}`, import.meta.url).href;
+const LOVE_SOCKET_URL = new URL(`./compat/socket${SELF_EXT}`, import.meta.url).href;
+const LOVE_UTF8_URL = new URL(`./compat/utf8${SELF_EXT}`, import.meta.url).href;
 
 let hooksInstalled = false;
 

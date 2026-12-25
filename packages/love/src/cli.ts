@@ -6,7 +6,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, cpSync, writeFileSync, chmodSync, statSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, cpSync, readdirSync, writeFileSync, chmodSync, statSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, resolve } from "node:path";
 
@@ -92,12 +92,26 @@ function buildBundle(lovePackageDir: string, workspaceRoot: string, gameDir: str
   const loveArchive = packLoveArchive(srcDir, resolve(outDir, `${gameName}.love`));
 
   const addonSrc = resolveAddonSource(workspaceRoot);
+  const addonSrcDir = dirname(addonSrc);
   mkdirSync(resolve(outDir, "build"), { recursive: true });
   cpSync(addonSrc, resolve(outDir, "build/liblove_node.node"));
+  if (existsSync(resolve(addonSrcDir, "libs"))) {
+    cpSync(resolve(addonSrcDir, "libs"), resolve(outDir, "build/libs"), {
+      recursive: true,
+    });
+  }
+  for (const entry of readdirSync(addonSrcDir)) {
+    if (entry.toLowerCase().endsWith(".dll")) {
+      cpSync(resolve(addonSrcDir, entry), resolve(outDir, "build", entry));
+    }
+  }
 
-  // Copy minimal JS/TS runtime package
+  // Copy minimal JS/TS runtime package (prefer compiled dist/ when installed from npm)
+  const useDist = existsSync(resolve(lovePackageDir, "dist/index.js"));
+  const runtimeDir = useDist ? "dist" : "src";
+  const runtimeExt = useDist ? "js" : "ts";
   mkdirSync(resolve(outDir, "packages/love"), { recursive: true });
-  cpSync(resolve(lovePackageDir, "src"), resolve(outDir, "packages/love/src"), {
+  cpSync(resolve(lovePackageDir, runtimeDir), resolve(outDir, "packages/love", runtimeDir), {
     recursive: true,
   });
   cpSync(resolve(lovePackageDir, "package.json"), resolve(outDir, "packages/love/package.json"));
@@ -108,7 +122,7 @@ function buildBundle(lovePackageDir: string, workspaceRoot: string, gameDir: str
     `#!/usr/bin/env node
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import love from "./packages/love/src/index.ts";
+import love from "./packages/love/${runtimeDir}/index.${runtimeExt}";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const archive = resolve(__dirname, ${JSON.stringify(`${gameName}.love`)});

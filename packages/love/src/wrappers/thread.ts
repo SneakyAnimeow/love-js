@@ -14,7 +14,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const LOVE_INDEX_URL = pathToFileURL(resolve(__dirname, "../index.ts")).href;
+const SELF_EXT = import.meta.url.endsWith(".ts") ? ".ts" : ".js";
+const LOVE_INDEX_URL = pathToFileURL(resolve(__dirname, `../index${SELF_EXT}`)).href;
 
 let nextThreadId = 1;
 

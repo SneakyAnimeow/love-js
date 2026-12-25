@@ -18,6 +18,7 @@
   "scripts": {
     "configure:native": "cmake -S native -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo",
     "build:native": "cmake --build build --parallel",
+    "build:js": "node scripts/build-js.mjs",
     "build": "npm run configure:native && npm run build:native",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --dir tests --testTimeout=30000"

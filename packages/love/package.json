@@ -44,6 +44,7 @@
       "types": "./types/utf8.d.ts",
       "default": "./src/compat/utf8.ts"
     },
-    "./cli": "./src/cli.ts"
+    "./cli": "./src/cli.ts",
+    "./package.json": "./package.json"
   }
 }
