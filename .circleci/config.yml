@@ -1,0 +1,213 @@
+# Copyright (c) 2026 SneakyAnimeow — MIT License (see LICENSE-MIT)
+# CircleCI pipeline for native Apple Silicon (arm64) + cross-compiled x64 + Universal macOS builds.
+
+version: 2.1
+
+jobs:
+  macos-build:
+    macos:
+      xcode: "27.1.0"
+    resource_class: m4pro.medium
+    environment:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      VCPKG_DISABLE_METRICS: "1"
+      CMAKE_POLICY_VERSION_MINIMUM: "3.5"
+      NPM_SCOPE: "@love-js"
+    steps:
+      - checkout
+
+      - restore_cache:
+          keys:
+            - npm-v1-{{ checksum "package-lock.json" }}
+            - npm-v1-
+
+      - run:
+          name: Install Homebrew dependencies & Node 22
+          command: |
+            set -euo pipefail
+            brew install cmake pkg-config node@22 sdl2 freetype openal-soft libogg libvorbis theora libmodplug mpg123 gh
+            echo 'export PATH="/opt/homebrew/opt/node@22/bin:/opt/homebrew/bin:$PATH"' >> "$BASH_ENV"
+            export PATH="/opt/homebrew/opt/node@22/bin:/opt/homebrew/bin:$PATH"
+            node -v
+            npm ci
+
+      - save_cache:
+          key: npm-v1-{{ checksum "package-lock.json" }}
+          paths:
+            - ~/.npm
+
+      - run:
+          name: Build, typecheck, test, and package macOS arm64 (native)
+          command: |
+            set -euo pipefail
+            TAG="${CIRCLE_TAG:-dev}"
+            npm run build
+            npm run typecheck
+            ALSOFT_DRIVERS="null" npm test
+
+            pkg="love-js-${TAG}-macos-arm64"
+            rm -rf "dist/$pkg"
+            mkdir -p "dist/$pkg/build"
+            cp build/liblove_node.node "dist/$pkg/build/"
+            cp -R packages "dist/$pkg/packages"
+            cp package.json LICENSE-MIT license.txt readme.md "dist/$pkg/"
+            python3 scripts/package-macos-dylibs.py "dist/$pkg/build/liblove_node.node"
+            for f in "dist/$pkg/build/liblove_node.node" "dist/$pkg/build/libs"/*.dylib; do
+              lipo -archs "$f" | grep -qw "arm64" || { echo "Expected arm64 in $f"; exit 1; }
+            done
+            mkdir -p release-artifacts
+            tar -C dist -czf "release-artifacts/${pkg}.tar.gz" "$pkg"
+
+      - restore_cache:
+          keys:
+            - vcpkg-x64-osx-dynamic-v1-sdl2-freetype-openal-ogg-vorbis-theora-modplug-mpg123-zlib
+
+      - run:
+          name: Prepare vcpkg x64-osx-dynamic sysroot
+          command: |
+            set -euo pipefail
+            VCPKG_ROOT="$HOME/vcpkg"
+            if [ ! -d "$VCPKG_ROOT/.git" ]; then
+              git clone --depth 1 https://github.com/microsoft/vcpkg.git "$VCPKG_ROOT"
+              "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
+            fi
+            mkdir -p "$HOME/vcpkg-binary-cache"
+            export VCPKG_DEFAULT_BINARY_CACHE="$HOME/vcpkg-binary-cache"
+            "$VCPKG_ROOT/vcpkg" install \
+              sdl2 freetype openal-soft libogg libvorbis libtheora libmodplug mpg123 zlib \
+              --triplet x64-osx-dynamic
+
+      - save_cache:
+          key: vcpkg-x64-osx-dynamic-v1-sdl2-freetype-openal-ogg-vorbis-theora-modplug-mpg123-zlib
+          paths:
+            - ~/vcpkg-binary-cache
+
+      - run:
+          name: Cross-compile macOS x64 and build Universal love-js.app
+          command: |
+            set -euo pipefail
+            TAG="${CIRCLE_TAG:-dev}"
+            VCPKG_ROOT="$HOME/vcpkg"
+            SYSROOT="$VCPKG_ROOT/installed/x64-osx-dynamic"
+
+            cmake -S native -B build-x64 \
+              -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+              -DCMAKE_OSX_ARCHITECTURES=x86_64 \
+              -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" \
+              -DVCPKG_TARGET_TRIPLET=x64-osx-dynamic \
+              -DLOVEJS_MACOS_SYSROOT="$SYSROOT"
+            cmake --build build-x64 --parallel
+            lipo -archs build-x64/liblove_node.node | grep -qx "x86_64"
+
+            pkg="love-js-${TAG}-macos-x64"
+            rm -rf "dist/$pkg"
+            mkdir -p "dist/$pkg/build"
+            cp build-x64/liblove_node.node "dist/$pkg/build/"
+            cp -R packages "dist/$pkg/packages"
+            cp package.json LICENSE-MIT license.txt readme.md "dist/$pkg/"
+            LOVE_JS_DYLIB_SEARCH_DIRS="$SYSROOT/lib" \
+              python3 scripts/package-macos-dylibs.py "dist/$pkg/build/liblove_node.node"
+            for f in "dist/$pkg/build/liblove_node.node" "dist/$pkg/build/libs"/*.dylib; do
+              lipo -archs "$f" | grep -qw "x86_64" || { echo "Expected x86_64 in $f"; exit 1; }
+            done
+            tar -C dist -czf "release-artifacts/${pkg}.tar.gz" "$pkg"
+
+            bash scripts/package-macos-universal.sh \
+              "dist/love-js-${TAG}-macos-arm64" \
+              "dist/love-js-${TAG}-macos-x64" \
+              "release-artifacts/love-js-${TAG}-macos.zip" \
+              "${TAG}"
+
+      - store_artifacts:
+          path: release-artifacts
+          destination: macos
+
+      - run:
+          name: Publish GitHub Release assets & darwin npm packages (on tags)
+          command: |
+            set -euo pipefail
+            if [ -z "${CIRCLE_TAG:-}" ]; then
+              echo "Not a tagged build; skipping GitHub Release upload and npm publish."
+              exit 0
+            fi
+
+            TAG="${CIRCLE_TAG}"
+            REPO="${CIRCLE_PROJECT_USERNAME}/${CIRCLE_PROJECT_REPONAME}"
+
+            if [ -n "${GITHUB_TOKEN:-}" ]; then
+              export GH_TOKEN="$GITHUB_TOKEN"
+              if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+                gh release create "$TAG" \
+                  --repo "$REPO" \
+                  --title "love-js ${TAG}" \
+                  --notes "Automated macOS release assets for ${TAG}." || true
+              fi
+              gh release upload "$TAG" \
+                --repo "$REPO" \
+                --clobber \
+                "release-artifacts/love-js-${TAG}-macos-arm64.tar.gz" \
+                "release-artifacts/love-js-${TAG}-macos-x64.tar.gz" \
+                "release-artifacts/love-js-${TAG}-macos.zip"
+              echo "Uploaded macOS release assets to GitHub Release ${TAG}."
+            else
+              echo "GITHUB_TOKEN is not set in CircleCI; skipping GitHub Release upload."
+            fi
+
+            if [ -n "${NPM_TOKEN:-}" ]; then
+              NPM_VERSION="$(node - "$TAG" <<'NODE'
+            const tag = (process.argv[2] || '').trim();
+            const v = tag.replace(/^v/i, '');
+            const semverRe = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
+            let out = v;
+            if (!semverRe.test(v)) {
+              const m = v.match(/^(\d+)\.(\d+)(?:[-.]([0-9A-Za-z][0-9A-Za-z.-]*))?$/);
+              if (m) {
+                out = `${m[1]}.${m[2]}.0${m[3] ? '-' + m[3] : ''}`;
+              } else {
+                const m2 = v.match(/^(\d+)(?:[-.]([0-9A-Za-z][0-9A-Za-z.-]*))?$/);
+                if (m2) {
+                  out = `${m2[1]}.0.0${m2[2] ? '-' + m2[2] : ''}`;
+                } else {
+                  console.error(`Unsupported release tag for npm SemVer: ${tag}`);
+                  process.exit(1);
+                }
+              }
+            }
+            console.log(out);
+            NODE
+            )"
+              printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN" > "$HOME/.npmrc"
+              chmod 600 "$HOME/.npmrc"
+
+              for cpu in arm64 x64; do
+                out="dist/npm-packages/darwin-${cpu}"
+                rm -rf "$out"
+                node scripts/package-npm-native.mjs \
+                  --os darwin \
+                  --cpu "$cpu" \
+                  --version "$NPM_VERSION" \
+                  --stage "dist/love-js-${TAG}-macos-${cpu}" \
+                  --out "$out" \
+                  --scope "$NPM_SCOPE"
+                pkg_name="${NPM_SCOPE}/native-darwin-${cpu}"
+                existing="$(npm view "${pkg_name}@${NPM_VERSION}" version 2>/dev/null | tail -n 1 || true)"
+                if [ "$existing" = "$NPM_VERSION" ]; then
+                  echo "Skipping ${pkg_name}@${NPM_VERSION}: already published."
+                else
+                  npm publish "$out" --access public
+                fi
+              done
+            else
+              echo "NPM_TOKEN is not set in CircleCI; skipping darwin npm publish."
+            fi
+
+workflows:
+  macos-ci-and-release:
+    jobs:
+      - macos-build:
+          filters:
+            tags:
+              only:
+                - /^v.*/
+                - /^11\..*/

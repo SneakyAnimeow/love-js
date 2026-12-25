@@ -64,3 +64,6 @@ stamp-h1
 /node_modules/
 *.node
 *.log
+
+# CircleCI pipeline config
+!.circleci/config.yml

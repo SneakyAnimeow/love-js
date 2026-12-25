@@ -94,7 +94,7 @@ jobs:
           if-no-files-found: error
 
   # macOS builds (native arm64 + cross-compiled x64 + Universal .app) and darwin npm packages
-  # are built and published by Cirrus CI (.cirrus.yml).
+  # are built and published by CircleCI (.circleci/config.yml).
 
   build-windows:
     name: build-windows-${{ matrix.arch }}

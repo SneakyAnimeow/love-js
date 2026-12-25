@@ -84,7 +84,7 @@ jobs:
             love-js-linux-${{ matrix.appimage_arch }}.AppImage
           if-no-files-found: error
 
-  # macOS builds (native arm64 + cross-compiled x64 + Universal .app) run on Cirrus CI (.cirrus.yml).
+  # macOS builds (native arm64 + cross-compiled x64 + Universal .app) run on CircleCI (.circleci/config.yml).
 
   windows:
     name: windows-${{ matrix.arch }}
