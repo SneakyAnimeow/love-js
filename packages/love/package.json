@@ -1,5 +1,5 @@
 {
-  "name": "love",
+  "name": "@love-js/love",
   "version": "11.5.0-js",
   "license": "MIT AND Zlib",
   "repository": {
@@ -13,6 +13,20 @@
   "type": "module",
   "main": "./src/index.ts",
   "types": "./types/love.d.ts",
+  "bin": {
+    "love-js": "./bin/love-js.mjs"
+  },
+  "files": [
+    "src",
+    "types",
+    "bin",
+    "LICENSE-MIT",
+    "license.txt",
+    "readme.md"
+  ],
+  "engines": {
+    "node": ">=22.6.0"
+  },
   "exports": {
     ".": {
       "types": "./types/love.d.ts",
@@ -29,6 +43,15 @@
     "./utf8": {
       "types": "./types/utf8.d.ts",
       "default": "./src/compat/utf8.ts"
-    }
+    },
+    "./cli": "./src/cli.ts"
+  },
+  "optionalDependencies": {
+    "@love-js/native-linux-x64": "11.5.0-js",
+    "@love-js/native-linux-arm64": "11.5.0-js",
+    "@love-js/native-darwin-arm64": "11.5.0-js",
+    "@love-js/native-darwin-x64": "11.5.0-js",
+    "@love-js/native-win32-x64": "11.5.0-js",
+    "@love-js/native-win32-arm64": "11.5.0-js"
   }
 }

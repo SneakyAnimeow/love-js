@@ -56,16 +56,16 @@ export function installPhysfsModuleHooks(love: any): void {
 
       const parentURL = context.parentURL ?? "";
       if (parentURL.startsWith(SCHEME)) {
-        if (specifier === "love") {
+        if (specifier === "love" || specifier === "@love-js/love") {
           return { url: LOVE_ENTRY_URL, shortCircuit: true };
         }
-        if (specifier === "love/enet" || specifier === "enet") {
+        if (specifier === "love/enet" || specifier === "enet" || specifier === "@love-js/love/enet") {
           return { url: LOVE_ENET_URL, shortCircuit: true };
         }
-        if (specifier === "love/socket" || specifier === "socket") {
+        if (specifier === "love/socket" || specifier === "socket" || specifier === "@love-js/love/socket") {
           return { url: LOVE_SOCKET_URL, shortCircuit: true };
         }
-        if (specifier === "love/utf8" || specifier === "utf8") {
+        if (specifier === "love/utf8" || specifier === "utf8" || specifier === "@love-js/love/utf8") {
           return { url: LOVE_UTF8_URL, shortCircuit: true };
         }
 

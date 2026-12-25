@@ -11,7 +11,11 @@
       "love": ["./packages/love/types/love.d.ts"],
       "love/enet": ["./packages/love/types/enet.d.ts"],
       "love/socket": ["./packages/love/types/socket.d.ts"],
-      "love/utf8": ["./packages/love/types/utf8.d.ts"]
+      "love/utf8": ["./packages/love/types/utf8.d.ts"],
+      "@love-js/love": ["./packages/love/types/love.d.ts"],
+      "@love-js/love/enet": ["./packages/love/types/enet.d.ts"],
+      "@love-js/love/socket": ["./packages/love/types/socket.d.ts"],
+      "@love-js/love/utf8": ["./packages/love/types/utf8.d.ts"]
     }
   },
   "include": [

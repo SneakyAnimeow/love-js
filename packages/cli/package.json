@@ -13,5 +13,8 @@
   "type": "module",
   "bin": {
     "love-js": "./src/index.ts"
+  },
+  "dependencies": {
+    "@love-js/love": "11.5.0-js"
   }
 }

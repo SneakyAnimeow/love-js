@@ -6,6 +6,7 @@
  */
 
 import { createRequire } from "node:module";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { initGraphicsShaders } from "./wrappers/graphicsShader.ts";
@@ -17,9 +18,58 @@ import utf8 from "./compat/utf8.ts";
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const addonPath = resolve(__dirname, "../../../build/liblove_node.node");
 
-const native: any = require(addonPath);
+const SUPPORTED_PLATFORMS = [
+  "darwin-arm64",
+  "darwin-x64",
+  "linux-x64",
+  "linux-arm64",
+  "win32-x64",
+  "win32-arm64",
+] as const;
+
+function loadNativeAddon(): any {
+  // 1. Explicit override via environment variable.
+  const envAddonPath = process.env.LOVE_JS_ADDON_PATH;
+  if (envAddonPath) {
+    const resolvedEnvPath = resolve(envAddonPath);
+    if (!existsSync(resolvedEnvPath)) {
+      throw new Error(
+        `LOVE_JS_ADDON_PATH is set to '${envAddonPath}', but no native addon exists at ${resolvedEnvPath}.`
+      );
+    }
+    return require(resolvedEnvPath);
+  }
+
+  // 2. Local build (monorepo / `npm run build`).
+  const localBuildPath = resolve(__dirname, "../../../build/liblove_node.node");
+  if (existsSync(localBuildPath)) {
+    return require(localBuildPath);
+  }
+
+  // 3. Prebuilt platform package from npm (optionalDependency of @love-js/love).
+  const platformTag = `${process.platform}-${process.arch}`;
+  const platformPackage = `@love-js/native-${platformTag}`;
+  let platformLoadError: unknown;
+  try {
+    return require(platformPackage);
+  } catch (err) {
+    platformLoadError = err;
+  }
+
+  // 4. Nothing found: give an actionable error.
+  const supportedList = SUPPORTED_PLATFORMS.join(", ");
+  const cause =
+    platformLoadError instanceof Error ? `\nError loading ${platformPackage}: ${platformLoadError.message}` : "";
+  throw new Error(
+    `Unable to load the love-js native addon for '${platformTag}'.\n` +
+      `Checked LOVE_JS_ADDON_PATH, local build at ${localBuildPath}, and prebuilt package ${platformPackage}.\n` +
+      `Supported 64-bit platforms: ${supportedList}.\n` +
+      `Install a supported build with 'npm install @love-js/love', or build from source with 'npm run build'.${cause}`
+  );
+}
+
+const native: any = loadNativeAddon();
 
 const openedModules = new Set<string>(["data"]);
 

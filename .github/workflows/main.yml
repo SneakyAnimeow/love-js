@@ -34,7 +34,7 @@ jobs:
             build-essential cmake pkg-config \
             libsdl2-dev libfreetype-dev libopenal-dev libogg-dev \
             libvorbis-dev libtheora-dev libmodplug-dev libmpg123-dev \
-            libgl1-mesa-dev xvfb file
+            libgl1-mesa-dev xvfb file patchelf
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -65,6 +65,7 @@ jobs:
           cp build/liblove_node.node "dist/$pkg/build/"
           cp -R packages "dist/$pkg/packages"
           cp package.json LICENSE-MIT license.txt readme.md "dist/$pkg/"
+          bash scripts/package-linux-libs.sh "dist/$pkg/build/liblove_node.node"
           tar -C dist -czf "$pkg.tar.gz" "$pkg"
 
       - name: Build AppImage

@@ -9,6 +9,43 @@
 
 The result is LÖVE 11.5 feature parity across all 19 engine modules, with Node.js's ecosystem (async/await, `setTimeout`, `fetch`, npm packages, `worker_threads`) available alongside the classic 60fps game loop.
 
+## Install via npm (Recommended)
+
+Prebuilt 64-bit native binaries for Linux, macOS, and Windows are published to npm. `npm install` downloads **only the matching platform binary automatically** (via `optionalDependencies`) — **zero CMake, compiler, or system libraries needed**:
+
+```bash
+npm install @love-js/love
+```
+
+Run games and pack `.love` archives with the `love-js` CLI (via `npx`, or install `@love-js/cli` globally):
+
+```bash
+npx love-js ./my-game
+npx love-js pack ./my-game game.love
+```
+
+TypeScript games get full autocomplete and strict type checking for all 19 modules out of the box:
+
+```ts
+import love from "@love-js/love";
+```
+
+Inside game projects (which resolve the `love` module directly), use:
+
+```ts
+import love from "love";
+```
+
+### Enabling automated npm publishing (maintainers)
+
+The `publish-npm` job in `.github/workflows/release.yml` publishes the six platform packages plus `@love-js/love` and `@love-js/cli` on tagged releases. It is skipped cleanly (without failing the release) until `NPM_TOKEN` is configured.
+
+1. Create the `@love-js` organization on npm, **or** set the repository variable `NPM_SCOPE` to `@<your-npm-user>` to publish under your own scope.
+2. Create an npm automation/granular access token with publish permission for that scope and add it as the repository secret `NPM_TOKEN`.
+3. Push a release tag such as `11.5-js` (or run the `release` workflow manually).
+
+The npm version is derived from the release tag: `11.5-js` becomes `11.5.0-js`, a leading `v` is stripped, and an already valid SemVer tag (e.g. `11.5.0-js.1`) is kept as-is.
+
 ## Feature Parity
 
 | Feature | Status | Notes |
