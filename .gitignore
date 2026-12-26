@@ -67,6 +67,7 @@ stamp-h1
 
 # CircleCI pipeline config
 !.circleci/config.yml
+!packages/love/src/packager/config.ts
 
 # Compiled JS runtime output for npm publishing
 packages/love/dist/
