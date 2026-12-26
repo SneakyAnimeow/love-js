@@ -47,6 +47,46 @@ The `publish-npm` job in `.github/workflows/release.yml` publishes the six platf
 
 The npm version is derived from the release tag: `11.5` becomes `11.5.0`, a leading `v` is stripped, and an already valid SemVer tag (e.g. `11.5.0`) is kept as-is.
 
+## Self-Contained Native Builds
+
+`love-js build` produces a standalone native executable with the Node.js runtime, `.love` archive, and love-js runtime embedded (via Node.js Single Executable Applications), so players do not need Node.js installed:
+
+```bash
+# Build for the current host from package.json / love-js.config.json / src/
+npx love-js build
+
+# Explicit game folder and output directory
+npx love-js build ./my-game ./dist
+
+# Cross-platform targets (repeatable or comma-separated)
+npx love-js build ./my-game --target darwin-arm64,linux-x64,win32-x64
+npx love-js build ./my-game --target all --name "My Game" --version 1.2.3
+```
+
+Configure defaults in `package.json` under `"lovejs"` (a `love-js.config.json` file is also supported; CLI flags take precedence):
+
+```json
+{
+  "name": "my-game",
+  "version": "1.0.0",
+  "lovejs": {
+    "name": "My Game",
+    "executable": "my-game",
+    "identifier": "com.example.mygame",
+    "author": "My Studio",
+    "targets": ["host"],
+    "icon": "assets/icon.png",
+    "console": false
+  }
+}
+```
+
+Supported targets: `darwin-arm64`, `darwin-x64`, `win32-x64`, `win32-arm64`, `linux-x64`, `linux-arm64`, `host`, and `all`. On macOS the output is `<name>.app` with an `.icns` icon; Windows produces a patched `.exe` with an `.ico`; Linux produces a portable folder (or an AppImage with `--appimage` when `appimagetool` is available).
+
+Icons are converted automatically: point `--icon` or the `"lovejs.icon"` config field at a PNG/JPEG (or supply a prebuilt `.icns` / `.ico`) and love-js generates all required macOS `.icns`, Windows `.ico`, and 512px Linux PNG assets. Other build flags include `--console` / `--no-console`, `--codesign-identity <id>`, `--node-version <ver>`, and `-o, --out <dir>`.
+
+Pass `--lite` to keep the lightweight JavaScript bundle mode (`.love` archive + native addon + runtime + `run.mjs` launcher) that requires Node.js on the target machine.
+
 ## Feature Parity
 
 | Feature | Status | Notes |
@@ -107,8 +147,11 @@ love-js ./my-game -- --fullscreen
 # Pack a TS/JS game folder into a .love ZIP archive
 love-js pack ./examples/physics-playground playground.love
 
-# Build a portable self-contained bundle (archive + native addon + runtime + run.mjs launcher)
-love-js build ./examples/physics-playground ./dist/playground
+# Build a self-contained native app for the current platform (Node.js SEA)
+love-js build ./examples/hello-ts ./dist/hello
+
+# Build a lightweight JS bundle instead (archive + native addon + runtime + run.mjs)
+love-js build ./examples/hello-ts ./dist/hello --lite
 
 # Version and help
 love-js --version

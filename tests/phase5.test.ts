@@ -127,7 +127,7 @@ describe("Phase 5: .love archives, CLI packaging, TypeScript types, GC & concurr
         "utf8"
       );
 
-      execFileSync(process.execPath, [CLI_PATH, "build", gameDir, outDir], {
+      execFileSync(process.execPath, [CLI_PATH, "build", gameDir, outDir, "--lite"], {
         cwd: WORKSPACE_ROOT,
         encoding: "utf8",
         timeout: 15000,

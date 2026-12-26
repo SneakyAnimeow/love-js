@@ -5,12 +5,47 @@
  * See LICENSE-MIT for details.
  */
 
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, cpSync, readdirSync, writeFileSync, chmodSync, statSync, rmSync } from "node:fs";
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, resolve } from "node:path";
+import {
+  buildNativeApp,
+  createZipFromDirectory,
+  type BuildCliOptions,
+} from "./packager/index.ts";
 
 const require = createRequire(import.meta.url);
+
+function buildOptionsHelp(): string {
+  return `Build options:
+  -t, --target <targets>      Target platforms (repeatable or comma-separated):
+                              darwin-arm64, darwin-x64, win32-x64, win32-arm64,
+                              linux-x64, linux-arm64, host, all  [default: host]
+  --name <name>               Application display name
+  --executable <name>         Executable file name
+  --identifier <bundleId>     macOS bundle identifier / application id
+  --version <semver>          Application version
+  --author <author>           Author metadata
+  --copyright <text>          Copyright metadata
+  --icon <path>               Source icon (.png, .jpg, .icns, .ico)
+  --console                   Keep a console window (Windows)
+  --no-console                Hide the console window (Windows default)
+  --codesign-identity <id>    macOS codesign identity (default: ad-hoc "-")
+  --appimage                  Build an AppImage on Linux hosts (requires appimagetool)
+  --node-version <version>    Node.js runtime version to embed/download [default: current]
+  -o, --out <dir>             Output directory [default: dist/<executable>]
+  --lite                      Build the lightweight bundle (archive + addon + run.mjs)
+  -h, --help                  Show this build help`;
+}
 
 function printHelp(love: any): void {
   const [, , , codename] = love.getVersion();
@@ -18,11 +53,172 @@ function printHelp(love: any): void {
 
 Usage:
   love-js [path/to/game | game.love] [-- fused/game args...]
-  love-js pack <gameDir> [output.love]      Package a JS/TS game folder into a .love zip archive
-  love-js build <gameDir> [outDir]          Create a distributable love-js bundle (archive + native addon + launcher)
-  love-js --version                         Show version information
-  love-js --help                            Show this help message
+  love-js pack <gameDir> [output.love]        Package a JS/TS game folder into a .love zip archive
+  love-js build [gameDir] [outDir] [options]  Build a self-contained native app (Node.js SEA)
+  love-js build <gameDir> [outDir] --lite     Build a lightweight JS bundle (archive + addon + launcher)
+  love-js --version                           Show version information
+  love-js --help                              Show this help message
+
+${buildOptionsHelp()}
 `);
+}
+
+function printBuildHelp(love: any): void {
+  const [, , , codename] = love.getVersion();
+  console.log(`love-js build — self-contained native packaging (LÖVE ${love._version}, ${codename})
+
+Usage:
+  love-js build [gameDir] [outDir] [options]
+
+If gameDir is omitted, it is resolved from love-js.config.json, package.json
+"lovejs" config, src/, or the current directory.
+
+${buildOptionsHelp()}
+`);
+}
+
+function parseBooleanFlag(
+  flag: string,
+  inline: string | undefined,
+  defaultValue: boolean
+): boolean {
+  if (inline === undefined) return defaultValue;
+  const normalized = inline.trim().toLowerCase();
+  if (["1", "true", "yes", "on"].includes(normalized)) return true;
+  if (["0", "false", "no", "off"].includes(normalized)) return false;
+  throw new Error(`Invalid boolean value for ${flag}: ${inline}`);
+}
+
+interface ParsedBuildArgs {
+  options: BuildCliOptions;
+  help: boolean;
+}
+
+function parseBuildArgs(args: string[]): ParsedBuildArgs {
+  const options: BuildCliOptions = {};
+  const targets: string[] = [];
+  let hasTargets = false;
+  let gameDir: string | undefined;
+  let positionalOutDir: string | undefined;
+  let help = false;
+
+  const setPositional = (value: string): void => {
+    if (gameDir === undefined) {
+      gameDir = value;
+    } else if (positionalOutDir === undefined) {
+      positionalOutDir = value;
+    } else {
+      throw new Error(`Unexpected positional argument: ${value}`);
+    }
+  };
+
+  for (let i = 0; i < args.length; i++) {
+    const token = args[i];
+
+    if (token === "--") {
+      for (let j = i + 1; j < args.length; j++) {
+        setPositional(args[j]);
+      }
+      break;
+    }
+
+    if (!token.startsWith("-") || token === "-") {
+      setPositional(token);
+      continue;
+    }
+
+    let flag = token;
+    let inline: string | undefined;
+    const eq = token.indexOf("=");
+    if (eq > 0) {
+      flag = token.slice(0, eq);
+      inline = token.slice(eq + 1);
+    }
+
+    const takeValue = (): string => {
+      if (inline !== undefined) return inline;
+      i++;
+      if (i >= args.length) {
+        throw new Error(`Missing value for ${flag}`);
+      }
+      return args[i];
+    };
+
+    switch (flag) {
+      case "--help":
+      case "-h":
+        help = true;
+        break;
+      case "--target":
+      case "-t": {
+        const raw = takeValue();
+        for (const part of raw.split(",")) {
+          const trimmed = part.trim();
+          if (trimmed) targets.push(trimmed);
+        }
+        hasTargets = true;
+        break;
+      }
+      case "--name":
+        options.name = takeValue();
+        break;
+      case "--executable":
+        options.executable = takeValue();
+        break;
+      case "--identifier":
+        options.identifier = takeValue();
+        break;
+      case "--version":
+        options.version = takeValue();
+        break;
+      case "--author":
+        options.author = takeValue();
+        break;
+      case "--copyright":
+        options.copyright = takeValue();
+        break;
+      case "--icon":
+        options.icon = takeValue();
+        break;
+      case "--console":
+        options.console = parseBooleanFlag(flag, inline, true);
+        break;
+      case "--no-console":
+        options.console =
+          inline === undefined ? false : !parseBooleanFlag(flag, inline, true);
+        break;
+      case "--codesign-identity":
+        options.codesignIdentity = takeValue();
+        break;
+      case "--appimage":
+        options.appImage = parseBooleanFlag(flag, inline, true);
+        break;
+      case "--node-version":
+        options.nodeVersion = takeValue();
+        break;
+      case "--out":
+      case "-o":
+        options.outDir = takeValue();
+        break;
+      case "--lite":
+        options.lite = parseBooleanFlag(flag, inline, true);
+        break;
+      default:
+        throw new Error(`Unknown build option: ${flag}`);
+    }
+  }
+
+  if (gameDir !== undefined) {
+    options.gameDir = gameDir;
+  }
+  if (positionalOutDir !== undefined && options.outDir === undefined) {
+    options.outDir = positionalOutDir;
+  }
+  if (hasTargets) {
+    options.targets = targets;
+  }
+
+  return { options, help };
 }
 
 function packLoveArchive(gameDir: string, outPath?: string): string {
@@ -43,21 +239,7 @@ function packLoveArchive(gameDir: string, outPath?: string): string {
     rmSync(dest);
   }
 
-  execFileSync(
-    "zip",
-    [
-      "-r",
-      "-q",
-      dest,
-      ".",
-      "-x",
-      "node_modules/*",
-      ".git/*",
-      "*.DS_Store",
-      "*.love",
-    ],
-    { cwd: srcDir }
-  );
+  createZipFromDirectory(srcDir, dest);
 
   return dest;
 }
@@ -83,7 +265,12 @@ function resolveAddonSource(workspaceRoot: string): string {
   );
 }
 
-function buildBundle(lovePackageDir: string, workspaceRoot: string, gameDir: string, outDirArg?: string): string {
+function buildLiteBundle(
+  lovePackageDir: string,
+  workspaceRoot: string,
+  gameDir: string,
+  outDirArg?: string
+): string {
   const srcDir = resolve(gameDir);
   const gameName = basename(srcDir);
   const outDir = resolve(outDirArg ?? resolve(process.cwd(), "dist", gameName));
@@ -141,16 +328,21 @@ process.exit(exitCode);
 
 export async function runCli(love: any, workspaceRoot: string, lovePackageDir: string): Promise<void> {
   const args = process.argv.slice(2);
+  const topLevelCommand = args[0];
 
-  if (args.includes("--help") || args.includes("-h")) {
-    printHelp(love);
-    process.exit(0);
-  }
+  // Subcommands own their flag parsing, so 'love-js build --version 1.2.3'
+  // sets the app version instead of printing love-js's version.
+  if (topLevelCommand !== "build" && topLevelCommand !== "pack") {
+    if (args.includes("--help") || args.includes("-h")) {
+      printHelp(love);
+      process.exit(0);
+    }
 
-  if (args.includes("--version") || args.includes("-v")) {
-    const [, , , codename] = love.getVersion();
-    console.log(`love-js ${love._version} (${codename}) [Node.js ${process.version}]`);
-    process.exit(0);
+    if (args.includes("--version") || args.includes("-v")) {
+      const [, , , codename] = love.getVersion();
+      console.log(`love-js ${love._version} (${codename}) [Node.js ${process.version}]`);
+      process.exit(0);
+    }
   }
 
   if (args[0] === "pack") {
@@ -164,11 +356,37 @@ export async function runCli(love: any, workspaceRoot: string, lovePackageDir: s
   }
 
   if (args[0] === "build") {
-    if (!args[1]) {
-      console.error("Usage: love-js build <gameDir> [outDir]");
+    let parsed: ParsedBuildArgs;
+    try {
+      parsed = parseBuildArgs(args.slice(1));
+    } catch (error) {
+      console.error(`Error: ${(error as Error).message}`);
+      console.error("Usage: love-js build [gameDir] [outDir] [options]");
+      console.error("Run 'love-js build --help' for all options.");
       process.exit(1);
     }
-    buildBundle(lovePackageDir, workspaceRoot, args[1], args[2]);
+
+    if (parsed.help) {
+      printBuildHelp(love);
+      process.exit(0);
+    }
+
+    const buildOptions = parsed.options;
+    if (buildOptions.lite) {
+      let gameDir = buildOptions.gameDir;
+      if (!gameDir) {
+        const srcCandidate = resolve(process.cwd(), "src");
+        const hasSrcEntry =
+          existsSync(resolve(srcCandidate, "main.ts")) ||
+          existsSync(resolve(srcCandidate, "main.js"));
+        gameDir = hasSrcEntry ? srcCandidate : ".";
+      }
+      buildLiteBundle(lovePackageDir, workspaceRoot, gameDir, buildOptions.outDir);
+    } else {
+      // Ensure filesystem/FileData types are registered before icon encoding.
+      love.openModule("filesystem");
+      await buildNativeApp(love, workspaceRoot, lovePackageDir, buildOptions);
+    }
     process.exit(0);
   }
 
