@@ -1,6 +1,7 @@
 # love-js 11.5 (LÖVE 11.5 on Node.js / TypeScript)
 
 [![CI workflow](https://github.com/SneakyAnimeow/love-js/actions/workflows/main.yml/badge.svg)](https://github.com/SneakyAnimeow/love-js/actions/workflows/main.yml)
+[![Wiki & API Docs](https://img.shields.io/badge/wiki-docs-EA316E?logo=readthedocs&logoColor=white)](https://sneakyanimeow.github.io/love-js/)
 [![npm](https://img.shields.io/npm/v/%40love-js%2Flove?logo=npm&logoColor=white&label=npm)](https://www.npmjs.com/package/@love-js/love)
 [![Releases](https://img.shields.io/github/v/release/SneakyAnimeow/love-js?label=release)](https://github.com/SneakyAnimeow/love-js/releases)
 [![License: MIT + Zlib](https://img.shields.io/badge/license-MIT%20%2B%20Zlib-blue.svg)](#dual-licensing--attribution)

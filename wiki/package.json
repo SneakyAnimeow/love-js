@@ -1,0 +1,17 @@
+{
+  "name": "love-js-wiki",
+  "version": "11.5.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "generate:api": "node ../scripts/generate-wiki-api.mjs",
+    "dev": "npm run generate:api && vitepress dev .",
+    "build": "npm run generate:api && vitepress build .",
+    "preview": "vitepress preview ."
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0",
+    "vitepress": "^1.6.3"
+  }
+}

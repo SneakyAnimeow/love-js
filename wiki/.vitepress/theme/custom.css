@@ -1,0 +1,486 @@
+/* ==========================================================================
+   love-js wiki — LÖVE 11.5 inspired custom theme
+   Primary: LÖVE Pink (#EA316E / #F04B81 / #D11F5B)
+   Accent:  LÖVE Blue (#27AAE1)
+   ========================================================================== */
+
+:root {
+  /* LÖVE brand palette */
+  --love-pink: #ea316e;
+  --love-pink-bright: #f04b81;
+  --love-pink-deep: #d11f5b;
+  --love-blue: #27aae1;
+  --love-blue-deep: #1b8fc4;
+  --love-blue-soft: rgba(39, 170, 225, 0.14);
+  --love-pink-soft: rgba(234, 49, 110, 0.14);
+
+  /* VitePress brand tokens — light */
+  --vp-c-brand-1: #d11f5b;
+  --vp-c-brand-2: #ea316e;
+  --vp-c-brand-3: #ea316e;
+  --vp-c-brand-soft: rgba(234, 49, 110, 0.14);
+
+  --vp-c-tip-1: #1b8fc4;
+  --vp-c-tip-2: #27aae1;
+  --vp-c-tip-3: #27aae1;
+  --vp-c-tip-soft: rgba(39, 170, 225, 0.14);
+
+  --vp-button-brand-border: transparent;
+  --vp-button-brand-text: #ffffff;
+  --vp-button-brand-bg: #ea316e;
+  --vp-button-brand-hover-border: transparent;
+  --vp-button-brand-hover-text: #ffffff;
+  --vp-button-brand-hover-bg: #f04b81;
+  --vp-button-brand-active-border: transparent;
+  --vp-button-brand-active-text: #ffffff;
+  --vp-button-brand-active-bg: #d11f5b;
+
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(
+    100deg,
+    #d11f5b 0%,
+    #ea316e 32%,
+    #f04b81 56%,
+    #27aae1 100%
+  );
+  --vp-home-hero-image-background-image: linear-gradient(
+    135deg,
+    rgba(234, 49, 110, 0.42) 0%,
+    rgba(240, 75, 129, 0.2) 45%,
+    rgba(39, 170, 225, 0.42) 100%
+  );
+  --vp-home-hero-image-filter: blur(56px);
+}
+
+.dark {
+  --vp-c-brand-1: #f04b81;
+  --vp-c-brand-2: #ea316e;
+  --vp-c-brand-3: #ea316e;
+  --vp-c-brand-soft: rgba(240, 75, 129, 0.16);
+
+  --vp-c-tip-1: #5cc2ec;
+  --vp-c-tip-2: #27aae1;
+  --vp-c-tip-3: #27aae1;
+  --vp-c-tip-soft: rgba(39, 170, 225, 0.18);
+
+  --vp-button-brand-bg: #ea316e;
+  --vp-button-brand-hover-bg: #f04b81;
+  --vp-button-brand-active-bg: #d11f5b;
+
+  --vp-home-hero-name-background: linear-gradient(
+    100deg,
+    #f04b81 0%,
+    #ea316e 30%,
+    #f04b81 55%,
+    #27aae1 100%
+  );
+  --vp-home-hero-image-background-image: linear-gradient(
+    135deg,
+    rgba(234, 49, 110, 0.48) 0%,
+    rgba(240, 75, 129, 0.24) 45%,
+    rgba(39, 170, 225, 0.48) 100%
+  );
+}
+
+/* --------------------------------------------------------------------------
+   Hero
+   -------------------------------------------------------------------------- */
+
+.VPHero .name,
+.VPHero .name .clip {
+  background: linear-gradient(
+    100deg,
+    var(--love-pink-deep) 0%,
+    var(--love-pink) 32%,
+    var(--love-pink-bright) 56%,
+    var(--love-blue) 100%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  padding-bottom: 0.08em;
+}
+
+.dark .VPHero .name,
+.dark .VPHero .name .clip {
+  background: linear-gradient(
+    100deg,
+    var(--love-pink-bright) 0%,
+    var(--love-pink) 30%,
+    var(--love-pink-bright) 55%,
+    var(--love-blue) 100%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.VPHero .text {
+  letter-spacing: -0.02em;
+}
+
+.VPHero .tagline {
+  max-width: 640px;
+  color: var(--vp-c-text-2);
+}
+
+.VPHero .image-bg {
+  background: linear-gradient(
+    135deg,
+    rgba(234, 49, 110, 0.42) 0%,
+    rgba(240, 75, 129, 0.2) 45%,
+    rgba(39, 170, 225, 0.42) 100%
+  );
+  filter: blur(56px);
+  opacity: 0.9;
+}
+
+.VPHero .image-src {
+  filter: drop-shadow(0 14px 30px rgba(234, 49, 110, 0.28))
+    drop-shadow(0 4px 16px rgba(39, 170, 225, 0.22));
+}
+
+.VPHero .actions .VPButton.alt {
+  border-color: rgba(234, 49, 110, 0.35);
+}
+
+.VPHero .actions .VPButton.alt:hover {
+  border-color: var(--love-pink);
+  color: var(--love-pink);
+  background-color: var(--love-pink-soft);
+}
+
+.dark .VPHero .actions .VPButton.alt:hover {
+  border-color: var(--love-pink-bright);
+  color: var(--love-pink-bright);
+}
+
+/* --------------------------------------------------------------------------
+   Feature cards
+   -------------------------------------------------------------------------- */
+
+.VPFeatures .VPFeature {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--vp-c-bg-soft) 0%, var(--vp-c-bg) 100%);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.VPFeatures .VPFeature::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--love-pink) 0%, var(--love-pink-bright) 45%, var(--love-blue) 100%);
+  opacity: 0.85;
+}
+
+.VPFeatures .VPFeature:hover {
+  transform: translateY(-2px);
+  border-color: rgba(234, 49, 110, 0.45);
+  box-shadow: 0 14px 34px rgba(234, 49, 110, 0.12),
+    0 4px 16px rgba(39, 170, 225, 0.08);
+}
+
+.VPFeature .icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(
+    135deg,
+    rgba(234, 49, 110, 0.16),
+    rgba(39, 170, 225, 0.16)
+  );
+  font-size: 24px;
+}
+
+.VPFeature .title {
+  font-weight: 700;
+}
+
+.VPFeature .details {
+  color: var(--vp-c-text-2);
+}
+
+/* --------------------------------------------------------------------------
+   Home showcase section
+   -------------------------------------------------------------------------- */
+
+.love-showcase {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 12px 24px 80px;
+}
+
+.love-showcase .showcase-heading {
+  margin: 0 auto 12px;
+  border-top: none;
+  text-align: center;
+  font-size: clamp(1.65rem, 3vw, 2.1rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.love-showcase .showcase-heading .showcase-accent {
+  background: linear-gradient(100deg, var(--love-pink) 0%, var(--love-blue) 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.love-showcase .showcase-lead {
+  max-width: 660px;
+  margin: 0 auto 28px;
+  text-align: center;
+  color: var(--vp-c-text-2);
+  font-size: 1.02rem;
+  line-height: 1.65;
+}
+
+.love-showcase .showcase-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto 18px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(234, 49, 110, 0.28);
+  background: linear-gradient(
+    90deg,
+    rgba(234, 49, 110, 0.1),
+    rgba(39, 170, 225, 0.1)
+  );
+  color: var(--love-pink-deep);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dark .love-showcase .showcase-pill {
+  color: var(--love-pink-bright);
+}
+
+.love-showcase .showcase-pill-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.love-showcase div[class*='language-'] {
+  margin: 18px 0;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  text-align: left;
+  box-shadow: 0 10px 30px rgba(17, 24, 39, 0.06);
+}
+
+.dark .love-showcase div[class*='language-'] {
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.3);
+}
+
+.love-showcase .showcase-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.love-showcase .showcase-actions .VPButton {
+  text-decoration: none;
+}
+
+.love-showcase .showcase-footnote {
+  margin: 18px auto 0;
+  text-align: center;
+  color: var(--vp-c-text-3);
+  font-size: 0.85rem;
+}
+
+/* --------------------------------------------------------------------------
+   Code blocks & code groups
+   -------------------------------------------------------------------------- */
+
+.vp-doc div[class*='language-'] {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+}
+
+.vp-doc div[class*='language-'] pre {
+  border-radius: 12px;
+}
+
+.vp-doc [class*='language-'] > span.lang {
+  color: var(--love-blue-deep);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.dark .vp-doc [class*='language-'] > span.lang {
+  color: var(--love-blue);
+}
+
+.vp-code-group .tabs {
+  border-radius: 12px 12px 0 0;
+}
+
+.vp-code-group .tabs label {
+  font-weight: 600;
+}
+
+.vp-code-group .tabs label.active {
+  color: var(--love-pink-deep);
+}
+
+.dark .vp-code-group .tabs label.active {
+  color: var(--love-pink-bright);
+}
+
+.vp-doc [class*='language-'] code {
+  font-feature-settings: 'liga' 0, 'calt' 0;
+}
+
+.vp-doc a {
+  text-underline-offset: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   Tables (API docs)
+   -------------------------------------------------------------------------- */
+
+.vp-doc table {
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.vp-doc th {
+  background: linear-gradient(
+    180deg,
+    rgba(234, 49, 110, 0.14),
+    rgba(234, 49, 110, 0.07)
+  );
+  color: var(--vp-c-text-1);
+  font-weight: 700;
+  border-bottom: 2px solid var(--love-pink);
+  white-space: nowrap;
+}
+
+.dark .vp-doc th {
+  background: linear-gradient(
+    180deg,
+    rgba(240, 75, 129, 0.2),
+    rgba(39, 170, 225, 0.08)
+  );
+}
+
+.vp-doc th code {
+  color: var(--love-pink-deep);
+  font-weight: 700;
+}
+
+.dark .vp-doc th code {
+  color: var(--love-pink-bright);
+}
+
+.vp-doc tr:nth-child(2n) {
+  background-color: rgba(234, 49, 110, 0.035);
+}
+
+.dark .vp-doc tr:nth-child(2n) {
+  background-color: rgba(240, 75, 129, 0.05);
+}
+
+.vp-doc tr {
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+/* --------------------------------------------------------------------------
+   API headings, badges & navigation polish
+   -------------------------------------------------------------------------- */
+
+.vp-doc h2 .header-anchor,
+.vp-doc h3 .header-anchor {
+  color: var(--love-pink);
+}
+
+.vp-doc h2 {
+  border-top-color: var(--vp-c-divider);
+}
+
+.vp-doc blockquote {
+  border-left: 4px solid var(--love-blue);
+  background: var(--love-blue-soft);
+  border-radius: 0 8px 8px 0;
+  padding: 4px 16px;
+}
+
+.vp-doc blockquote p {
+  color: var(--vp-c-text-2);
+}
+
+.vp-doc .custom-block.tip {
+  border-color: rgba(39, 170, 225, 0.35);
+}
+
+.vp-doc .custom-block.warning {
+  border-color: rgba(234, 49, 110, 0.4);
+}
+
+.vp-doc .custom-block.warning .custom-block-title {
+  color: var(--love-pink-deep);
+}
+
+.dark .vp-doc .custom-block.warning .custom-block-title {
+  color: var(--love-pink-bright);
+}
+
+.VPNavBar .VPNavBarTitle .title {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.VPNavBarMenuLink.active,
+.VPNavBarMenuLink:hover {
+  color: var(--love-pink-deep);
+}
+
+.dark .VPNavBarMenuLink.active,
+.dark .VPNavBarMenuLink:hover {
+  color: var(--love-pink-bright);
+}
+
+.VPSidebarItem.is-active > .item .link > .text,
+.VPSidebarItem.is-active > .item .text {
+  color: var(--love-pink-deep);
+  font-weight: 600;
+}
+
+.dark .VPSidebarItem.is-active > .item .link > .text,
+.dark .VPSidebarItem.is-active > .item .text {
+  color: var(--love-pink-bright);
+}
+
+.VPFooter {
+  border-top-color: var(--vp-c-divider);
+}
+
+@media (max-width: 640px) {
+  .love-showcase {
+    padding: 4px 16px 56px;
+  }
+
+  .love-showcase .showcase-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

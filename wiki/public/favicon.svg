@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="love-js">
+  <defs>
+    <linearGradient id="fav-heart" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F04B81"/>
+      <stop offset="0.55" stop-color="#EA316E"/>
+      <stop offset="1" stop-color="#D11F5B"/>
+    </linearGradient>
+    <linearGradient id="fav-ring" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#27AAE1"/>
+      <stop offset="1" stop-color="#1B8FC4"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="29" fill="none" stroke="url(#fav-ring)" stroke-width="4.5"/>
+  <path d="M32 54.4C32 54.4 8 38.1 8 22.9 8 13.9 14.1 9 21.5 9c4.9 0 8.9 2.7 10.5 6.2C33.6 11.7 37.6 9 42.5 9 49.9 9 56 13.9 56 22.9c0 15.2-24 31.5-24 31.5Z" fill="url(#fav-heart)"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M28.5 24.5v9c0 3.5-2.5 5.5-5.7 5.5-2 0-3.6-.8-4.6-2.2"/>
+    <path d="M44 27.2c-.9-2-2.9-3-5.6-3-3.5 0-5.6 1.6-5.6 3.8 0 2.2 2 3.2 5.4 3.8 3.4.6 5.8 1.8 5.8 4.2 0 2.2-2.2 3.4-5.8 3.4-2.8 0-5-1-6.2-3"/>
+  </g>
+</svg>

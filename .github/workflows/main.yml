@@ -3,7 +3,17 @@ name: continuous-integration
 on:
   push:
     branches: [lovejs, main, 11.x]
+    paths-ignore:
+      - 'wiki/**'
+      - 'docs/**'
+      - 'readme.md'
+      - 'changes.txt'
   pull_request:
+    paths-ignore:
+      - 'wiki/**'
+      - 'docs/**'
+      - 'readme.md'
+      - 'changes.txt'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

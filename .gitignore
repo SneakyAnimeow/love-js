@@ -68,6 +68,14 @@ stamp-h1
 # CircleCI pipeline config
 !.circleci/config.yml
 !packages/love/src/packager/config.ts
+!wiki/.vitepress/config.mts
 
 # Compiled JS runtime output for npm publishing
 packages/love/dist/
+
+# Wiki build & generated API artifacts
+wiki/node_modules/
+wiki/.vitepress/cache/
+wiki/.vitepress/dist/
+wiki/api/
+wiki/.vitepress/api-sidebar.json
