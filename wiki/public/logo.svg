@@ -1,21 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 64 64" role="img" aria-labelledby="lovejs-logo-title lovejs-logo-desc">
-  <title id="lovejs-logo-title">love-js logo</title>
-  <desc id="lovejs-logo-desc">A pink LÖVE heart with a JS monogram inside a blue ring</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="love-js logo">
   <defs>
-    <linearGradient id="lovejs-heart" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#F04B81"/>
-      <stop offset="0.55" stop-color="#EA316E"/>
-      <stop offset="1" stop-color="#D11F5B"/>
+    <clipPath id="love-circle">
+      <circle cx="118" cy="118" r="104"/>
+    </clipPath>
+    <linearGradient id="love-blue" x1="14" y1="14" x2="180" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#27AAE1"/>
     </linearGradient>
-    <linearGradient id="lovejs-ring" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#27AAE1"/>
-      <stop offset="1" stop-color="#1B8FC4"/>
+    <linearGradient id="love-pink" x1="80" y1="80" x2="222" y2="222" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F04B81"/>
+      <stop offset="100%" stop-color="#EA316E"/>
     </linearGradient>
+    <filter id="badge-shadow" x="-15%" y="-15%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0F172A" flood-opacity="0.28"/>
+    </filter>
   </defs>
-  <circle cx="32" cy="32" r="29" fill="none" stroke="url(#lovejs-ring)" stroke-width="4"/>
-  <path d="M32 54.4C32 54.4 8 38.1 8 22.9 8 13.9 14.1 9 21.5 9c4.9 0 8.9 2.7 10.5 6.2C33.6 11.7 37.6 9 42.5 9 49.9 9 56 13.9 56 22.9c0 15.2-24 31.5-24 31.5Z" fill="url(#lovejs-heart)"/>
-  <g fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M28.5 24.5v9c0 3.5-2.5 5.5-5.7 5.5-2 0-3.6-.8-4.6-2.2"/>
-    <path d="M44 27.2c-.9-2-2.9-3-5.6-3-3.5 0-5.6 1.6-5.6 3.8 0 2.2 2 3.2 5.4 3.8 3.4.6 5.8 1.8 5.8 4.2 0 2.2-2.2 3.4-5.8 3.4-2.8 0-5-1-6.2-3"/>
+
+  <!-- Classic LÖVE two-tone split circle -->
+  <g clip-path="url(#love-circle)">
+    <rect x="14" y="14" width="208" height="208" fill="url(#love-blue)"/>
+    <polygon points="222,14 222,222 14,222" fill="url(#love-pink)"/>
+  </g>
+
+  <!-- Classic full LÖVE white heart -->
+  <path
+    d="M118 172C116.1 170.7 64 137 64 98.5C64 78.2 79.6 64 97.8 64C108.4 64 114.6 70.6 118 79C121.4 70.6 127.6 64 138.2 64C156.4 64 172 78.2 172 98.5C172 137 119.9 170.7 118 172Z"
+    fill="#FFFFFF"
+  />
+
+  <!-- Crisp JS corner badge -->
+  <g filter="url(#badge-shadow)">
+    <rect x="150" y="150" width="90" height="90" rx="20" fill="#F7DF1E"/>
+    <rect x="150" y="150" width="90" height="90" rx="20" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+    <g transform="translate(-2.5, -1)">
+      <!-- Filled geometric J -->
+      <path
+        fill="#1E1E24"
+        d="M187.5 182.0H196.8V212.2C196.8 222.8 190.5 228.0 180.5 228.0C174.1 228.0 169.3 225.2 166.7 220.4L174.2 215.9C175.6 218.5 177.5 219.9 180.2 219.9C184.7 219.9 187.5 217.3 187.5 211.2V182.0Z"
+      />
+      <!-- Filled geometric S -->
+      <path
+        fill="#1E1E24"
+        d="M202.2 218.0L209.8 213.6C211.7 216.8 214.2 219.2 218.7 219.2C222.5 219.2 224.9 217.3 224.9 214.6C224.9 211.4 222.4 210.2 218.1 208.4L215.7 207.4C208.9 204.5 204.4 200.9 204.4 193.3C204.4 186.3 209.7 181.0 218.0 181.0C223.9 181.0 228.2 183.1 231.2 188.4L224.0 193.0C222.4 190.2 220.7 189.1 218.0 189.1C215.3 189.1 213.5 190.8 213.5 193.0C213.5 195.8 215.3 196.9 219.3 198.6L221.7 199.6C229.7 203.0 234.2 206.5 234.2 214.4C234.2 222.9 227.5 227.6 218.6 227.6C209.8 227.6 204.2 223.4 202.2 218.0Z"
+      />
+    </g>
   </g>
 </svg>

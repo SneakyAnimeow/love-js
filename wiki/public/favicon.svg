@@ -1,19 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="love-js">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="love-js">
   <defs>
-    <linearGradient id="fav-heart" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#F04B81"/>
-      <stop offset="0.55" stop-color="#EA316E"/>
-      <stop offset="1" stop-color="#D11F5B"/>
-    </linearGradient>
-    <linearGradient id="fav-ring" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#27AAE1"/>
-      <stop offset="1" stop-color="#1B8FC4"/>
-    </linearGradient>
+    <clipPath id="fav-circle">
+      <circle cx="30" cy="30" r="27"/>
+    </clipPath>
   </defs>
-  <circle cx="32" cy="32" r="29" fill="none" stroke="url(#fav-ring)" stroke-width="4.5"/>
-  <path d="M32 54.4C32 54.4 8 38.1 8 22.9 8 13.9 14.1 9 21.5 9c4.9 0 8.9 2.7 10.5 6.2C33.6 11.7 37.6 9 42.5 9 49.9 9 56 13.9 56 22.9c0 15.2-24 31.5-24 31.5Z" fill="url(#fav-heart)"/>
-  <g fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M28.5 24.5v9c0 3.5-2.5 5.5-5.7 5.5-2 0-3.6-.8-4.6-2.2"/>
-    <path d="M44 27.2c-.9-2-2.9-3-5.6-3-3.5 0-5.6 1.6-5.6 3.8 0 2.2 2 3.2 5.4 3.8 3.4.6 5.8 1.8 5.8 4.2 0 2.2-2.2 3.4-5.8 3.4-2.8 0-5-1-6.2-3"/>
+  <g clip-path="url(#fav-circle)">
+    <rect x="3" y="3" width="54" height="54" fill="#27AAE1"/>
+    <polygon points="57,3 57,57 3,57" fill="#EA316E"/>
+  </g>
+  <path
+    d="M30 44.6C29.5 44.3 16 35.3 16 25.1C16 19.8 20.1 16 24.8 16C27.6 16 29.1 17.7 30 20C30.9 17.7 32.4 16 35.2 16C39.9 16 44 19.8 44 25.1C44 35.3 30.5 44.3 30 44.6Z"
+    fill="#FFFFFF"
+  />
+  <rect x="38" y="38" width="23" height="23" rx="6" fill="#F7DF1E" stroke="#FFFFFF" stroke-width="2"/>
+  <g transform="translate(-0.7, -0.3)">
+    <path
+      fill="#1E1E24"
+      d="M47.2 46.0H49.7V53.6C49.7 56.3 48.0 57.7 45.4 57.7C43.7 57.7 42.5 57.0 41.8 55.7L43.8 54.5C44.2 55.2 44.6 55.5 45.3 55.5C46.5 55.5 47.2 54.9 47.2 53.3V46.0Z"
+    />
+    <path
+      fill="#1E1E24"
+      d="M51.1 55.3L53.1 54.1C53.6 54.9 54.2 55.5 55.4 55.5C56.4 55.5 57.0 55.0 57.0 54.3C57.0 53.5 56.3 53.2 55.2 52.7L54.6 52.5C52.8 51.7 51.7 50.8 51.7 48.8C51.7 47.0 53.1 45.7 55.2 45.7C56.7 45.7 57.8 46.2 58.6 47.6L56.7 48.8C56.3 48.1 55.9 47.8 55.2 47.8C54.5 47.8 54.0 48.2 54.0 48.8C54.0 49.5 54.5 49.8 55.5 50.2L56.1 50.5C58.2 51.4 59.4 52.3 59.4 54.3C59.4 56.5 57.7 57.7 55.4 57.7C53.1 57.7 51.6 56.6 51.1 55.3Z"
+    />
   </g>
 </svg>
