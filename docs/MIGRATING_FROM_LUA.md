@@ -16,7 +16,7 @@ A love-js game folder (or `.love` archive) contains:
 ### `conf.ts`
 
 ```ts
-import type { LoveConfig } from "love";
+import type { LoveConfig } from "@love-js/love";
 
 export function conf(t: LoveConfig): void {
   t.title = "My Game";
@@ -36,7 +36,7 @@ When the game module is imported, named ESM exports are installed as LÖVE callb
 `load`, `update`, `draw`, `quit`, `keypressed`, `keyreleased`, `textinput`, `mousepressed`, `mousereleased`, `mousemoved`, `wheelmoved`, `resize`, `focus`, `visible`.
 
 ```ts
-import love from "love";
+import love from "@love-js/love";
 
 export async function load(): Promise<void> {
   // async load is awaited before the first frame
@@ -54,7 +54,7 @@ export function keypressed(key: string, scancode: string, isrepeat: boolean): vo
 The classic LÖVE style also works unchanged in spirit — `love` is exposed as a global and on the default export, so either form is valid:
 
 ```ts
-import love from "love";
+import love from "@love-js/love";
 
 love.load = () => {};
 love.update = (dt) => {};
@@ -70,7 +70,7 @@ love-js installs a Node module loader hook backed by PhysFS:
 - Relative imports inside a game resolve through `love.filesystem` (works from disk folders **and** `.love` ZIP archives).
 - Supported extensions are tried automatically: `""`, `.ts`, `.mts`, `.js`, `.mjs`, `.cjs`, `.json`, `/index.ts`, `/index.js`.
 - Both `import "./helper.ts"` and extensionless `import "./helper"` work, including TypeScript files.
-- Inside PhysFS-loaded modules, `import love from "love"`, `love/enet`, `love/socket`, and `love/utf8` resolve to the love-js runtime packages. (Bare aliases `"enet"`, `"socket"`, `"utf8"` are also recognized for compatibility.)
+- Inside PhysFS-loaded modules, `import love from "@love-js/love"`, `"@love-js/love/enet"`, `"@love-js/love/socket"`, and `"@love-js/love/utf8"` resolve directly to the love-js runtime. Short aliases (`"love"`, `"love/enet"`, `"love/socket"`, `"love/utf8"`) are also recognized at runtime inside PhysFS.
 - Bare specifiers such as npm packages or `node:*` built-ins are delegated to Node's normal resolver relative to the game's source directory.
 
 `.love` archives are standard ZIP files mounted through PhysFS. Run them directly (`love-js game.love`) or create them with `love-js pack <gameDir> [output.love]`. Packing requires `main.ts` or `main.js` at the top level and excludes `node_modules/*`, `.git/*`, `*.DS_Store`, and `*.love`; keep referenced npm dependencies bundled or self-contained if the archive must be portable.
@@ -238,7 +238,7 @@ love-js replaces LÖVE's blocking `love.run` sleep-based loop with a **cooperati
 - npm packages and `node:*` built-ins
 
 ```ts
-import love from "love";
+import love from "@love-js/love";
 
 let status = "loading...";
 
@@ -291,7 +291,7 @@ Key differences from LÖVE/Lua:
 - `getError()` returns the worker error string (or `null`); worker errors are also pushed to the main thread as a `threaderror` event. `isRunning()` and `release()` (terminates the worker) are supported.
 
 ```ts
-import love from "love";
+import love from "@love-js/love";
 
 const results = love.thread.getChannel("results");
 results.clear();
@@ -339,7 +339,7 @@ Prefer `waitAsync()` (or polling `isRunning()` in `update`) on the main thread i
 Native libenet is included in the C++ core and exposed as `enet`:
 
 ```ts
-import enet from "love/enet";
+import enet from "@love-js/love/enet";
 
 const host = enet.host_create("127.0.0.1:0", 8, 2);
 const address = host.get_socket_address();
@@ -371,7 +371,7 @@ function pump(): void {
 `love/socket` provides a lightweight LuaSocket-compatible API built on Node.js `net`, `dgram`, and `dns`:
 
 ```ts
-import socket from "love/socket";
+import socket from "@love-js/love/socket";
 
 console.log(socket.gettime()); // seconds as float
 const udp = socket.udp();
@@ -393,14 +393,14 @@ Important differences from LuaSocket:
 - `receive`/`receivefrom` are non-blocking polling calls returning `null` and `"timeout"` when no data is pending; `settimeout` is a stub returning `1`.
 - `socket.sleep(seconds)` performs a blocking wait (via `Atomics.wait`), matching LuaSocket's synchronous sleep — prefer `setTimeout`/Promise-based delays on the main thread.
 - `gettime()` returns UNIX time in seconds (float).
-- The same object is also exported from the main module: `import love, { socket } from "love"`.
+- The same object is also exported from the main module: `import love, { socket } from "@love-js/love"`.
 
 ### Lua 5.3 UTF-8 compat shim — `love/utf8`
 
 JS strings are Unicode (UTF-16 internally), so use `love/utf8` when porting Lua code that relies on **UTF-8 byte offsets**. It deliberately preserves Lua 5.3's **1-based byte positions**:
 
 ```ts
-import utf8 from "love/utf8";
+import utf8 from "@love-js/love/utf8";
 
 const s = "Aé🚀"; // 7 UTF-8 bytes, 3 codepoints
 utf8.len(s);              // 3 (or [null, pos] on invalid UTF-8)
@@ -414,7 +414,7 @@ for (const [bytePos, codepoint] of utf8.codes(s)) {
 
 - `codes(s)` yields `[bytePosition, codepoint]` pairs (1-based byte position).
 - `charpattern` matches Lua 5.3's UTF-8 character pattern.
-- Also exported from the main module: `import love, { utf8 } from "love"`.
+- Also exported from the main module: `import love, { utf8 } from "@love-js/love"`.
 
 ---
 

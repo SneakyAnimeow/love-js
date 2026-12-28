@@ -32,12 +32,6 @@ TypeScript games get full autocomplete and strict type checking for all 19 modul
 import love from "@love-js/love";
 ```
 
-Inside game projects (which resolve the `love` module directly), use:
-
-```ts
-import love from "love";
-```
-
 ### Enabling automated npm publishing (maintainers)
 
 The `publish-npm` job in `.github/workflows/release.yml` publishes the six platform packages plus `@love-js/love` and `@love-js/cli` on tagged releases. It is skipped cleanly (without failing the release) until `NPM_TOKEN` is configured.
@@ -111,7 +105,7 @@ Pass `--lite` to keep the lightweight JavaScript bundle mode (`.love` archive + 
 | `love.math` | ✅ Full | RandomGenerator, Transform, BezierCurve, triangulation, noise, color/geometry helpers |
 | `love.physics` | ✅ Full | Box2D: Worlds, Bodies, Fixtures, Shapes (Circle/Polygon/Edge/Chain), all Joint types, contacts, ray casts, bounding-box queries |
 | `love.thread` | ✅ Full | Node.js `worker_threads` threads, shared C++ `Channel` registry, native `Object` transfer, `performAtomic`, `wait()` + `waitAsync()` |
-| **Bundled libenet** | ✅ Included | Native libenet exposed as `love/enet` (`import enet from "love/enet"`) |
+| **Bundled libenet** | ✅ Included | Native libenet exposed as `@love-js/love/enet` (`import enet from "@love-js/love/enet"`) |
 | **LuaSocket compat shim** | ✅ Included | `love/socket` (`gettime`, `sleep`, `dns`, `udp`, `tcp`) built on Node.js `net`/`dgram`/`dns` |
 | **UTF-8 compat shim** | ✅ Included | `love/utf8` with Lua 5.3 1-based byte-offset semantics (`char`, `codes`, `codepoint`, `len`, `offset`) |
 | **1:1 No Game screen** | ✅ Included | Original LÖVE 11.5 Duckloon No Game screen ported 1:1 (`packages/love/src/nogame.ts`) |
@@ -198,7 +192,7 @@ A game is a folder containing `conf.ts` (optional) and `main.ts` (or `main.js`).
 `conf.ts`:
 
 ```ts
-import type { LoveConfig } from "love";
+import type { LoveConfig } from "@love-js/love";
 
 export function conf(t: LoveConfig): void {
   t.title = "My love-js Game";
@@ -212,7 +206,7 @@ export function conf(t: LoveConfig): void {
 `main.ts`:
 
 ```ts
-import love from "love";
+import love from "@love-js/love";
 
 let angle = 0;
 

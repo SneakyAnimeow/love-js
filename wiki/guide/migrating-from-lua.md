@@ -26,7 +26,7 @@ end
 ```
 
 ```ts [conf.ts]
-import type { LoveConfig } from "love";
+import type { LoveConfig } from "@love-js/love";
 
 export function conf(t: LoveConfig): void {
   t.title = "My Game";
@@ -72,7 +72,7 @@ end
 ```
 
 ```ts [main.ts]
-import love from "love";
+import love from "@love-js/love";
 
 let angle = 0;
 
@@ -100,7 +100,7 @@ export function keypressed(key: string): void {
 The classic LÖVE style also works unchanged in spirit — `love` is exposed as a global and as the default export, so either form is valid:
 
 ```ts
-import love from "love";
+import love from "@love-js/love";
 
 love.load = () => {};
 love.update = (dt) => {};
@@ -128,7 +128,7 @@ love-js installs a Node module loader hook backed by PhysFS:
 - Relative imports inside a game resolve through `love.filesystem` (works from disk folders **and** `.love` ZIP archives).
 - Supported extensions are tried automatically: `""`, `.ts`, `.mts`, `.js`, `.mjs`, `.cjs`, `.json`, `/index.ts`, `/index.js`.
 - Both `import "./helper.ts"` and extensionless `import "./helper"` work, including TypeScript files.
-- Inside PhysFS-loaded modules, `import love from "love"`, `"love/enet"`, `"love/socket"`, and `"love/utf8"` resolve to the love-js runtime packages. Bare aliases `"enet"`, `"socket"`, and `"utf8"` are also recognized for compatibility.
+- Inside PhysFS-loaded modules, `import love from "@love-js/love"`, `"@love-js/love/enet"`, `"@love-js/love/socket"`, and `"@love-js/love/utf8"` resolve directly to the love-js runtime (and give out-of-the-box TypeScript autocomplete in editors). Short aliases `"love"`, `"love/enet"`, `"love/socket"`, and `"love/utf8"` are also recognized at runtime inside PhysFS.
 - Bare specifiers such as npm packages or `node:*` built-ins are delegated to Node's normal resolver relative to the game's source directory.
 
 ::: code-group
@@ -158,7 +158,7 @@ export function greeting(name: string): string {
 }
 
 // main.ts
-import love from "love";
+import love from "@love-js/love";
 import { greeting } from "./helper.ts"; // extensionless "./helper" also works
 
 export function draw(): void {
@@ -428,7 +428,7 @@ end
 ```
 
 ```ts [TypeScript — async load, fetch, and timers]
-import love from "love";
+import love from "@love-js/love";
 
 let status = "loading...";
 
@@ -492,7 +492,7 @@ print(reply:getString()) -- "love-js-thread:42"
 ```
 
 ```ts [TypeScript]
-import love from "love";
+import love from "@love-js/love";
 
 const results = love.thread.getChannel("results");
 results.clear();
@@ -590,7 +590,7 @@ end
 ```
 
 ```ts [TypeScript]
-import enet from "love/enet";
+import enet from "@love-js/love/enet";
 
 const host = enet.host_create("127.0.0.1:0", 8, 2);
 const address = host.get_socket_address();
@@ -650,7 +650,7 @@ print(ip)
 ```
 
 ```ts [TypeScript]
-import socket from "love/socket";
+import socket from "@love-js/love/socket";
 
 console.log(socket.gettime()); // seconds as float
 const udp = socket.udp();
@@ -674,7 +674,7 @@ Important differences from LuaSocket:
 - `receive` / `receivefrom` are non-blocking polling calls returning `null` and `"timeout"` when no data is pending; `settimeout` is a stub returning `1`.
 - `socket.sleep(seconds)` performs a blocking wait (via `Atomics.wait`), matching LuaSocket's synchronous sleep — prefer `setTimeout` / Promise-based delays on the main thread.
 - `gettime()` returns UNIX time in seconds (float).
-- The same object is also exported from the main module: `import love, { socket } from "love"`.
+- The same object is also exported from the main module: `import love, { socket } from "@love-js/love"`.
 
 ### Lua 5.3 UTF-8 compat shim — `love/utf8`
 
@@ -697,7 +697,7 @@ end
 ```
 
 ```ts [TypeScript]
-import utf8 from "love/utf8";
+import utf8 from "@love-js/love/utf8";
 
 const s = "Aé🚀"; // 7 UTF-8 bytes, 3 codepoints
 utf8.len(s); // 3 (or [null, pos] on invalid UTF-8)
@@ -713,7 +713,7 @@ for (const [bytePos, codepoint] of utf8.codes(s)) {
 
 - `codes(s)` yields `[bytePosition, codepoint]` pairs (1-based byte position).
 - `charpattern` matches Lua 5.3's UTF-8 character pattern.
-- Also exported from the main module: `import love, { utf8 } from "love"`.
+- Also exported from the main module: `import love, { utf8 } from "@love-js/love"`.
 
 ## 8. Shaders and GLSL
 

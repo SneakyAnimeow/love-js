@@ -5,7 +5,7 @@ Every love-js game can include an optional **`conf.ts`** (or **`conf.js`**) at t
 `conf.ts` exports a function named `conf` that receives a mutable configuration object typed as `LoveConfig`:
 
 ```ts
-import type { LoveConfig } from "love";
+import type { LoveConfig } from "@love-js/love";
 
 export function conf(t: LoveConfig): void {
   t.title = "My Game";
@@ -35,7 +35,7 @@ export function conf(t) {
 This example sets every top-level, window, module, and audio option:
 
 ```ts
-import type { LoveConfig } from "love";
+import type { LoveConfig } from "@love-js/love";
 
 export function conf(t: LoveConfig): void {
   // ---------------------------------------------------------------------------
@@ -184,7 +184,7 @@ There are 20 window fields in `LoveWindowConfig`:
 
 ::: tip Modules outside `t.modules`
 - `love.filesystem` is always enabled during boot (the game itself is loaded through it) and is not toggleable.
-- `love/enet`, `love/socket`, and `love/utf8` are compatibility modules you import directly (`import enet from "love/enet"`, etc.). They are not controlled by `t.modules`; importing `love/enet` opens the bundled ENet module.
+- `@love-js/love/enet`, `@love-js/love/socket`, and `@love-js/love/utf8` are compatibility modules you import directly (`import enet from "@love-js/love/enet"`, etc.). They are not controlled by `t.modules`; importing `@love-js/love/enet` opens the bundled ENet module.
 - If you disable `graphics` or `window`, make sure your callbacks do not call those APIs without checking they exist.
 :::
 

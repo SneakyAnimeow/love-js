@@ -62,7 +62,7 @@ npx love-js ./my-game
 ```
 
 ```ts
-import love from "love";
+import love from "@love-js/love";
 let angle = 0;
 export function update(dt: number) { angle += dt; }
 export function draw() {
@@ -79,7 +79,7 @@ export function draw() {
 ::: code-group
 
 ```ts [conf.ts]
-import type { LoveConfig } from "love";
+import type { LoveConfig } from "@love-js/love";
 
 export function conf(t: LoveConfig): void {
   t.title = "Hello love-js";

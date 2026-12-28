@@ -56,7 +56,7 @@ my-game/
 
 ### Recommended `tsconfig.json`
 
-Inside a game, love-js resolves the `love` module (and `love/enet`, `love/socket`, `love/utf8`) through its PhysFS loader. For the editor to see the full LÖVE API — all 19 modules plus the compatibility shims — map the module names to the bundled declaration files in `node_modules/@love-js/love/types/`:
+Because `@love-js/love` ships strict TypeScript declarations for all 19 modules plus `@love-js/love/enet`, `@love-js/love/socket`, and `@love-js/love/utf8` directly in its package `exports`, your editor gets full autocomplete with zero path mappings:
 
 ```json
 {
@@ -67,24 +67,11 @@ Inside a game, love-js resolves the `love` module (and `love/enet`, `love/socket
     "strict": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "skipLibCheck": true,
-    "baseUrl": ".",
-    "paths": {
-      "love": ["./node_modules/@love-js/love/types/love.d.ts"],
-      "love/enet": ["./node_modules/@love-js/love/types/enet.d.ts"],
-      "love/socket": ["./node_modules/@love-js/love/types/socket.d.ts"],
-      "love/utf8": ["./node_modules/@love-js/love/types/utf8.d.ts"],
-      "@love-js/love": ["./node_modules/@love-js/love/types/love.d.ts"],
-      "@love-js/love/enet": ["./node_modules/@love-js/love/types/enet.d.ts"],
-      "@love-js/love/socket": ["./node_modules/@love-js/love/types/socket.d.ts"],
-      "@love-js/love/utf8": ["./node_modules/@love-js/love/types/utf8.d.ts"]
-    }
+    "skipLibCheck": true
   },
   "include": ["src/**/*.ts"]
 }
 ```
-
-`love.d.ts` pulls in the full type surface for all engine modules (`data`, `filesystem`, `timer`, `system`, `event`, `window`, `keyboard`, `mouse`, `joystick`, `touch`, `sound`, `audio`, `image`, `video`, `font`, `graphics`, `math`, `physics`, `thread`), while the `enet`, `socket`, and `utf8` declaration files cover the bundled compatibility modules.
 
 You can type-check at any time with:
 
@@ -93,13 +80,13 @@ npx tsc --noEmit
 ```
 
 ::: tip Imports
-Inside game files loaded by the PhysFS loader, use:
+Import the engine from `@love-js/love` (and optional shims from `@love-js/love/enet`, `@love-js/love/socket`, `@love-js/love/utf8`):
 
 ```ts
-import love from "love";
+import love from "@love-js/love";
 ```
 
-The loader also maps `@love-js/love` to the same runtime, so `import love from "@love-js/love"` works too. Use the `love` alias in game code and the `paths` mapping above keeps your editor happy.
+This works identically in VS Code / WebStorm, `tsc`, Node 22, live hot-reload, and `.love` archives.
 :::
 
 ### Create `src/conf.ts`
@@ -107,7 +94,7 @@ The loader also maps `@love-js/love` to the same runtime, so `import love from "
 `conf.ts` exports a `conf(t: LoveConfig)` function. It is called once before modules and the window are created:
 
 ```ts
-import type { LoveConfig } from "love";
+import type { LoveConfig } from "@love-js/love";
 
 export function conf(t: LoveConfig): void {
   t.title = "My First love-js Game";
@@ -125,7 +112,7 @@ Because `t.window` is typed as `LoveWindowConfig | null` (setting it to `null` s
 Named ESM exports such as `load`, `update`, `draw`, and `keypressed` are installed as LÖVE callbacks automatically. This example draws text and a rotating shape and moves a player around with the keyboard:
 
 ```ts
-import love from "love";
+import love from "@love-js/love";
 
 const player = { x: 480, y: 270, speed: 240 };
 let angle = 0;

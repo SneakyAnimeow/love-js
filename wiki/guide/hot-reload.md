@@ -54,7 +54,7 @@ npm install --save-dev @types/node
 ### `src/main.ts` — stable host, watcher, and error screen
 
 ```ts
-import love from "love";
+import love from "@love-js/love";
 import { existsSync, statSync, watch } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";

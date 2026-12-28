@@ -14,7 +14,7 @@ Both styles can be mixed freely.
 Named exports are convenient because TypeScript infers the callback signatures from the `love` types and no import is needed for the callback itself:
 
 ```ts
-import love from "love";
+import love from "@love-js/love";
 
 export async function load(): Promise<void> {
   love.graphics.setNewFont(18);
@@ -44,7 +44,7 @@ All other callbacks listed below (`textedited`, `joystick*`, `gamepad*`, `touch*
 `love` is exposed as a global AND as the default export of `love`, so classic LÖVE-style assignments work directly. Assigned callbacks take precedence over same-named ESM exports:
 
 ```ts
-import love from "love";
+import love from "@love-js/love";
 
 love.load = async () => {
   love.graphics.setNewFont(18);
@@ -233,7 +233,7 @@ This means ordinary Node.js asynchronous work runs alongside 60 FPS rendering wi
 - npm packages and native Node addons
 
 ```ts
-import love from "love";
+import love from "@love-js/love";
 
 let status = "loading...";
 let latestMessage = "";
@@ -298,7 +298,7 @@ What the step function returns:
 A minimal custom `love.run` that mirrors the default behavior:
 
 ```ts
-import love from "love";
+import love from "@love-js/love";
 
 love.run = async () => {
   if (love.load) {
@@ -341,7 +341,7 @@ love.run = async () => {
 A customized loop with async setup and delta-time clamping:
 
 ```ts
-import love from "love";
+import love from "@love-js/love";
 
 love.run = async () => {
   // Async work finishes before the first frame.

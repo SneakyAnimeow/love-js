@@ -1531,9 +1531,6 @@ function buildIndexPage() {
   lines.push('```ts');
   lines.push('import love from "@love-js/love";');
   lines.push('');
-  lines.push('// Also supported:');
-  lines.push('import love from "love";');
-  lines.push('');
   lines.push('// Compatibility & networking subpaths:');
   lines.push('import enet from "@love-js/love/enet";');
   lines.push('import socket from "@love-js/love/socket";');
