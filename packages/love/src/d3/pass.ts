@@ -22,6 +22,7 @@ export interface RenderPassOptions {
   clearColor?: [number, number, number, number?] | false;
   tonemap?: boolean;
   flipY?: boolean;
+  shadowMap?: any;
 }
 
 type CullMode = "back" | "front" | "none";
@@ -83,6 +84,7 @@ export class Pass {
   private flipY = 1;
   private tonemap = true;
   private targetCanvas: any = null;
+  private shadowMap: any = null;
 
   private gridMeshes: Map<string, any> = new Map();
   private gridMaterial: Material = new Material({
@@ -135,6 +137,7 @@ export class Pass {
     this.depthWrite = true;
     this.tonemap = options?.tonemap !== false;
     this.targetCanvas = null;
+    this.shadowMap = options?.shadowMap ?? null;
 
     gfx.push("all");
 
@@ -340,6 +343,11 @@ export class Pass {
     return this;
   }
 
+  setShadowMap(shadowMap: any): this {
+    this.shadowMap = shadowMap ?? null;
+    return this;
+  }
+
   setWireframe(enabled: boolean): this {
     this.wireframe = !!enabled;
     const gfx = this.love.graphics;
@@ -423,7 +431,13 @@ export class Pass {
     if (this.hasUniform(shader, name)) shader.send(name, "column", m.toArray());
   }
 
-  private applyShaderUniforms(shader: any, model: Mat4, mat: Material, tex: any): void {
+  private applyShaderUniforms(
+    shader: any,
+    model: Mat4,
+    mat: Material,
+    tex: any,
+    jointMatrices?: Float32Array | null
+  ): void {
     this.sendMatrixIf(shader, "uModel", model);
     this.sendMatrixIf(shader, "uViewProj", this.viewProj);
 
@@ -442,6 +456,27 @@ export class Pass {
     this.sendIf(shader, "uHasTexture", tex ? 1 : 0);
     this.sendIf(shader, "uTonemap", this.tonemap ? 1 : 0);
 
+    if (jointMatrices && jointMatrices.length >= 16) {
+      this.sendIf(shader, "uHasSkin", 1);
+      if (this.hasUniform(shader, "uJointMatrices")) {
+        const count = Math.min(64, Math.floor(jointMatrices.length / 16));
+        const mats: number[][] = [];
+        for (let i = 0; i < count; i++) {
+          const base = i * 16;
+          mats.push(Array.from(jointMatrices.subarray(base, base + 16)));
+        }
+        shader.send("uJointMatrices", "column", ...mats);
+      }
+    } else {
+      this.sendIf(shader, "uHasSkin", 0);
+    }
+
+    if (this.shadowMap && typeof this.shadowMap.applyToShader === "function") {
+      this.shadowMap.applyToShader(shader);
+    } else {
+      this.sendIf(shader, "uShadowEnabled", 0);
+    }
+
     this.lights.applyToShader(shader);
   }
 
@@ -449,7 +484,8 @@ export class Pass {
     mesh: any,
     model: Mat4,
     material?: Material | null,
-    useTextureOverride: boolean = true
+    useTextureOverride: boolean = true,
+    jointMatrices?: Float32Array | null
   ): void {
     const gfx = this.love.graphics;
     const mat = material ?? this.material;
@@ -475,7 +511,7 @@ export class Pass {
     gfx.setDepthMode(this.depthCompare, this.depthWrite);
     gfx.setShader(shader);
 
-    this.applyShaderUniforms(shader, model, mat, tex);
+    this.applyShaderUniforms(shader, model, mat, tex, jointMatrices);
 
     if (typeof mesh.setTexture === "function") {
       if (tex) mesh.setTexture(tex);
@@ -952,6 +988,27 @@ export class Pass {
 
     if (isTexture) {
       return (this.sprite as any).call(this, drawable, x, y, z, ...rest);
+    }
+
+    if (typeof drawable.getDrawCalls === "function") {
+      const [sxArg, syArg, szArg, qx, qy, qz, qw] = rest;
+      const sx = typeof sxArg === "number" ? sxArg : 1;
+      const sy = typeof syArg === "number" ? syArg : sx;
+      const sz = typeof szArg === "number" ? szArg : sy;
+      const q = this.quatFromArgs(qx, qy, qz, qw);
+      const rootModel = this.buildModel(x, y, z, q, sx, sy, sz);
+      const calls = drawable.getDrawCalls();
+      for (const call of calls) {
+        const finalMat = new Mat4().multiplyMatrices(rootModel, call.worldMatrix);
+        this.drawMeshWithMaterial(
+          call.primitive.mesh,
+          finalMat,
+          call.primitive.material,
+          false,
+          call.jointMatrices
+        );
+      }
+      return this;
     }
 
     if (typeof drawable.draw === "function") {

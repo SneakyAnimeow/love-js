@@ -34,6 +34,10 @@ import type { MaterialOptions } from "./material.ts";
 import { LightManager } from "./lights.ts";
 import { Pass } from "./pass.ts";
 import type { RenderPassOptions } from "./pass.ts";
+import { Model, VERTEX_FORMAT_3D_SKINNED, MAX_SKIN_JOINTS } from "./model.ts";
+import type { ParsedModelData, PlayAnimationOptions } from "./model.ts";
+import { ShadowMap } from "./shadows.ts";
+import type { ShadowMapOptions, ShadowPassHelper } from "./shadows.ts";
 import {
   VERTEX_FORMAT_3D,
   createBoxGeometry,
@@ -236,6 +240,33 @@ export function createD3Module(love: any): any {
     return new Material(opts);
   }
 
+  function newModel(source: any, opts?: { baseDir?: string; parseData?: ParsedModelData }): Model {
+    return new Model(love, source, opts);
+  }
+
+  function newShadowMap(opts?: ShadowMapOptions): ShadowMap {
+    return new ShadowMap(love, opts, meshes);
+  }
+
+  function renderShadows(
+    shadowMap: ShadowMap,
+    lightDirOrFn: [number, number, number] | ((shadowPass: ShadowPassHelper) => void),
+    maybeFn?: (shadowPass: ShadowPassHelper) => void
+  ): void {
+    let dir: [number, number, number];
+    let fn: (shadowPass: ShadowPassHelper) => void;
+    if (typeof lightDirOrFn === "function") {
+      const activeLights = lights.getLights();
+      const firstDir = activeLights.find((l) => l.type === "directional" && l.enabled);
+      dir = firstDir ? firstDir.direction : [-0.5, -1.0, -0.6];
+      fn = lightDirOrFn;
+    } else {
+      dir = lightDirOrFn;
+      fn = maybeFn!;
+    }
+    shadowMap.render(dir, fn);
+  }
+
   function newMesh(geomOrVerts: any, indicesArg?: any, usageArg?: string): any {
     let usage = usageArg ?? "static";
     let indices = indicesArg;
@@ -393,8 +424,13 @@ export function createD3Module(love: any): any {
     // Rendering
     Pass,
     Material,
+    Model,
+    ShadowMap,
     ShaderCache,
     newMaterial,
+    newModel,
+    newShadowMap,
+    renderShadows,
     newMesh,
     newCubeImage,
     newRenderTarget,
@@ -427,6 +463,8 @@ export function createD3Module(love: any): any {
 
     // Primitives & geometry
     VERTEX_FORMAT_3D,
+    VERTEX_FORMAT_3D_SKINNED,
+    MAX_SKIN_JOINTS,
     createBoxGeometry,
     createSphereGeometry,
     createPlaneGeometry,

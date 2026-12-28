@@ -107,6 +107,7 @@ set(LOVE_NODE_SRC
 	src/modules/physics_joints.cpp
 	src/modules/mod_thread.cpp
 	src/modules/mod_enet.cpp
+	src/modules/mod_d3_model.cpp
 	src/modules/mod_graphics.cpp
 	src/modules/graphics_factories_a.cpp
 	src/modules/graphics_factories_b.cpp

@@ -132,6 +132,7 @@ static napi_value w_openModule(napi_env rawEnv, napi_callback_info info)
 		if (name == "physics") return openPhysics(env);
 		if (name == "thread") return openThread(env);
 		if (name == "enet") return openEnet(env);
+		if (name == "_d3model") return openD3Model(env);
 		if (name == "graphics") return openGraphics(env);
 
 		throw love::Exception("Unknown or not-yet-implemented love module: %s", name.c_str());

@@ -16,19 +16,49 @@
 
 export const PBR_VERTEX_SHADER = `
 attribute vec3 VertexNormal;
+attribute vec4 VertexJoints;
+attribute vec4 VertexWeights;
 
 uniform mat4 uModel;
 uniform mat4 uViewProj;
 uniform mat4 uNormalMat;
 uniform float uFlipY;
 
+uniform float uHasSkin;
+uniform mat4 uJointMatrices[64];
+
+uniform float uShadowEnabled;
+uniform mat4 uLightViewProj;
+
 varying vec3 vWorldPos;
 varying vec3 vNormal;
+varying vec4 vLightSpacePos;
 
 vec4 position(mat4 transform_projection, vec4 vertex_position) {
-    vec4 worldPos = uModel * vertex_position;
+    vec4 localPos = vertex_position;
+    vec3 localNormal = VertexNormal;
+
+    if (uHasSkin > 0.5) {
+        ivec4 j = ivec4(clamp(VertexJoints, vec4(0.0), vec4(63.0)));
+        vec4 w = VertexWeights;
+        mat4 skinMat =
+            w.x * uJointMatrices[j.x] +
+            w.y * uJointMatrices[j.y] +
+            w.z * uJointMatrices[j.z] +
+            w.w * uJointMatrices[j.w];
+        localPos = skinMat * vertex_position;
+        localNormal = mat3(skinMat) * VertexNormal;
+    }
+
+    vec4 worldPos = uModel * localPos;
     vWorldPos = worldPos.xyz;
-    vNormal = mat3(uNormalMat) * VertexNormal;
+    vNormal = mat3(uNormalMat) * localNormal;
+
+    if (uShadowEnabled > 0.5) {
+        vLightSpacePos = uLightViewProj * worldPos;
+    } else {
+        vLightSpacePos = vec4(0.0);
+    }
 
     vec4 clip = uViewProj * worldPos;
     clip.y *= uFlipY;
@@ -65,8 +95,37 @@ uniform float uFogEnd;
 
 uniform float uTonemap;
 
+uniform float uShadowEnabled;
+uniform Image uShadowMap;
+uniform float uShadowBias;
+uniform float uShadowNormalBias;
+uniform vec2 uShadowTexelSize;
+
 varying LOVE_HIGHP_OR_MEDIUMP vec3 vWorldPos;
 varying LOVE_HIGHP_OR_MEDIUMP vec3 vNormal;
+varying LOVE_HIGHP_OR_MEDIUMP vec4 vLightSpacePos;
+
+float sampleShadowVisibility(vec4 lightSpacePos, vec3 N, vec3 L) {
+    if (uShadowEnabled < 0.5) {
+        return 1.0;
+    }
+    vec3 projCoords = lightSpacePos.xyz / max(lightSpacePos.w, 0.00001);
+    projCoords = projCoords * 0.5 + 0.5;
+    if (projCoords.z > 1.0 || projCoords.x < 0.0 || projCoords.x > 1.0 || projCoords.y < 0.0 || projCoords.y > 1.0) {
+        return 1.0;
+    }
+    float bias = max(uShadowBias * (1.0 - dot(N, L)), uShadowBias * 0.5);
+    float currentDepth = projCoords.z - bias;
+    float lit = 0.0;
+    for (int x = -1; x <= 1; x++) {
+        for (int y = -1; y <= 1; y++) {
+            vec2 offset = vec2(float(x), float(y)) * uShadowTexelSize;
+            float pcfDepth = Texel(uShadowMap, projCoords.xy + offset).r;
+            lit += (currentDepth <= pcfDepth) ? 1.0 : 0.0;
+        }
+    }
+    return lit / 9.0;
+}
 
 float distributionGGX(float NdotH, float roughness) {
     float a = roughness * roughness;
@@ -167,7 +226,10 @@ vec4 effect(vec4 color, Image tex, vec2 texture_coords, vec2 screen_coords) {
 
         float NdotL = max(dot(N, L), 0.0);
         if (NdotL > 0.0 && atten > 0.0) {
-            vec3 radiance = colorInt.rgb * colorInt.a * atten;
+            float shadowVis = (posType.w < 0.5 && i == 0)
+                ? sampleShadowVisibility(vLightSpacePos, N, L)
+                : 1.0;
+            vec3 radiance = colorInt.rgb * colorInt.a * atten * shadowVis;
             vec3 H = normalize(V + L);
             float NdotH = max(dot(N, H), 0.0);
             float HdotV = max(dot(H, V), 0.0);
