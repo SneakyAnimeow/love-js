@@ -16,6 +16,7 @@ const LOVE_ENTRY_URL = new URL(`./index${SELF_EXT}`, import.meta.url).href;
 const LOVE_ENET_URL = new URL(`./enet${SELF_EXT}`, import.meta.url).href;
 const LOVE_SOCKET_URL = new URL(`./compat/socket${SELF_EXT}`, import.meta.url).href;
 const LOVE_UTF8_URL = new URL(`./compat/utf8${SELF_EXT}`, import.meta.url).href;
+const LOVE_D3_URL = new URL(`./d3_entry${SELF_EXT}`, import.meta.url).href;
 
 let hooksInstalled = false;
 
@@ -68,6 +69,9 @@ export function installPhysfsModuleHooks(love: any): void {
         }
         if (specifier === "love/utf8" || specifier === "utf8" || specifier === "@love-js/love/utf8") {
           return { url: LOVE_UTF8_URL, shortCircuit: true };
+        }
+        if (specifier === "love/d3" || specifier === "d3" || specifier === "@love-js/love/d3") {
+          return { url: LOVE_D3_URL, shortCircuit: true };
         }
 
         if (specifier.startsWith("./") || specifier.startsWith("../") || specifier.startsWith("/")) {

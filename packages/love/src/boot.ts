@@ -71,6 +71,7 @@ const SUPPORTED_MODULES = new Set([
   "math",
   "physics",
   "thread",
+  "d3",
 ]);
 
 function createDefaultConfig(love: any): LoveConfig {
@@ -114,6 +115,7 @@ function createDefaultConfig(love: any): LoveConfig {
       thread: true,
       window: true,
       video: true,
+      d3: true,
     },
     audio: { mixwithsystem: true, mic: false },
     console: false,
@@ -245,6 +247,7 @@ export async function bootAndRun(love: any, rawArgv: string[] = process.argv.sli
       "math",
       "physics",
       "thread",
+      "d3",
     ];
     for (const name of moduleOrder) {
       if (c.modules[name] && SUPPORTED_MODULES.has(name)) {
@@ -264,13 +267,15 @@ export async function bootAndRun(love: any, rawArgv: string[] = process.argv.sli
 
     if (c.window && c.modules.window && love.window) {
       love.window.setTitle(c.window.title ?? c.title);
+      const effectiveDepth =
+        c.window.depth !== undefined ? c.window.depth : c.modules.d3 ? 24 : false;
       const ok = love.window.setMode(c.window.width, c.window.height, {
         fullscreen: c.window.fullscreen,
         fullscreentype: c.window.fullscreentype,
         vsync: c.window.vsync,
         msaa: c.window.msaa,
         stencil: c.window.stencil,
-        depth: c.window.depth,
+        depth: effectiveDepth,
         resizable: c.window.resizable,
         minwidth: c.window.minwidth,
         minheight: c.window.minheight,

@@ -238,6 +238,103 @@ static Napi::Value gfxNewImage(Napi::Env env, const Args &args)
 	return pushNewObject(env, image);
 }
 
+static void addImageSliceFromValue(Napi::Env env, Napi::Value val, int sliceIndex,
+	love::graphics::Image::Slices &slices)
+{
+	auto ensureImageModule = []() -> love::image::Image * {
+		auto *imageModule = love::Module::getInstance<love::image::Image>(love::Module::M_IMAGE);
+		if (!imageModule)
+		{
+			imageModule = new love::image::Image();
+			love::Module::registerInstance(imageModule);
+		}
+		return imageModule;
+	};
+
+	if (val.IsString())
+	{
+		std::string filename = val.As<Napi::String>().Utf8Value();
+		auto *filesystem = love::Module::getInstance<love::filesystem::Filesystem>(love::Module::M_FILESYSTEM);
+		if (!filesystem)
+			throw love::Exception("The filesystem module is not loaded.");
+		auto *imageModule = ensureImageModule();
+		love::filesystem::FileData *fileData = filesystem->read(filename.c_str());
+		if (!fileData)
+			throw love::Exception("Could not read file '%s'.", filename.c_str());
+		try
+		{
+			if (imageModule->isCompressed(fileData))
+			{
+				love::image::CompressedImageData *compressed = imageModule->newCompressedData(fileData);
+				slices.add(compressed, sliceIndex, 0, false, true);
+				compressed->release();
+			}
+			else
+			{
+				love::image::ImageData *imageData = imageModule->newImageData(fileData);
+				slices.set(sliceIndex, 0, imageData);
+				imageData->release();
+			}
+		}
+		catch (...)
+		{
+			fileData->release();
+			throw;
+		}
+		fileData->release();
+	}
+	else if (isObject<love::image::CompressedImageData>(env, val))
+	{
+		auto *compressed = checkObject<love::image::CompressedImageData>(env, val);
+		slices.add(compressed, sliceIndex, 0, false, true);
+	}
+	else if (isObject<love::image::ImageData>(env, val))
+	{
+		auto *imageData = checkObject<love::image::ImageData>(env, val);
+		slices.set(sliceIndex, 0, imageData);
+	}
+	else if (isObject<love::Data>(env, val))
+	{
+		auto *imageModule = ensureImageModule();
+		auto *rawData = checkObject<love::Data>(env, val);
+		if (imageModule->isCompressed(rawData))
+		{
+			love::image::CompressedImageData *compressed = imageModule->newCompressedData(rawData);
+			slices.add(compressed, sliceIndex, 0, false, true);
+			compressed->release();
+		}
+		else
+		{
+			love::image::ImageData *imageData = imageModule->newImageData(rawData);
+			slices.set(sliceIndex, 0, imageData);
+			imageData->release();
+		}
+	}
+	else
+	{
+		throw love::Exception("Expected a filename, Data, ImageData, or CompressedImageData for cubemap face %d.", sliceIndex);
+	}
+}
+
+static Napi::Value gfxNewCubeImage(Napi::Env env, const Args &args)
+{
+	if (args.length() < 1 || !args[0].IsArray())
+		throw love::Exception("newCubeImage expects an array of 6 faces ([+X, -X, +Y, -Y, +Z, -Z]).");
+
+	Napi::Array faces = args[0].As<Napi::Array>();
+	if (faces.Length() != 6)
+		throw love::Exception("newCubeImage expects exactly 6 faces, got %u.", faces.Length());
+
+	love::graphics::Image::Settings settings = readImageSettings(args, 1);
+	love::graphics::Image::Slices slices(love::graphics::TEXTURE_CUBE);
+
+	for (int i = 0; i < 6; i++)
+		addImageSliceFromValue(env, faces.Get(static_cast<uint32_t>(i)), i, slices);
+
+	love::graphics::Image *image = gfxInstance()->newImage(slices, settings);
+	return pushNewObject(env, image);
+}
+
 static void readCanvasSettings(Napi::Env env, const Args &args, size_t idx,
 	love::graphics::Canvas::Settings &settings)
 {
@@ -415,6 +512,10 @@ static napi_value w_newImage(napi_env rawEnv, napi_callback_info info)
 {
 	return wrapNative(rawEnv, [&](Napi::Env env) -> napi_value { Args args(rawEnv, info); return gfxNewImage(env, args); });
 }
+static napi_value w_newCubeImage(napi_env rawEnv, napi_callback_info info)
+{
+	return wrapNative(rawEnv, [&](Napi::Env env) -> napi_value { Args args(rawEnv, info); return gfxNewCubeImage(env, args); });
+}
 static napi_value w_newCanvas(napi_env rawEnv, napi_callback_info info)
 {
 	return wrapNative(rawEnv, [&](Napi::Env env) -> napi_value { Args args(rawEnv, info); return gfxNewCanvas(env, args); });
@@ -438,6 +539,7 @@ std::vector<MethodDef> getGraphicsFactoryMethodsA()
 {
 	return {
 		{ "newImage", w_newImage },
+		{ "newCubeImage", w_newCubeImage },
 		{ "newCanvas", w_newCanvas },
 		{ "newQuad", w_newQuad },
 		{ "newShader", w_newShader },

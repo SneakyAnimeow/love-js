@@ -12,6 +12,7 @@ import { dirname, resolve } from "node:path";
 import { initGraphicsShaders } from "./wrappers/graphicsShader.ts";
 import { initGraphicsVideo } from "./wrappers/graphicsVideo.ts";
 import { initThread } from "./wrappers/thread.ts";
+import { createD3Module } from "./d3/index.ts";
 import { bootAndRun } from "./boot.ts";
 import socket from "./compat/socket.ts";
 import utf8 from "./compat/utf8.ts";
@@ -74,6 +75,17 @@ const native: any = loadNativeAddon();
 const openedModules = new Set<string>(["data"]);
 
 export function openModule(name: string): any {
+  if (name === "d3" || name === "3d") {
+    if (openedModules.has("d3") && native.d3) {
+      return native.d3;
+    }
+    const mod = createD3Module(native);
+    native.d3 = mod;
+    native["3d"] = mod;
+    openedModules.add("d3");
+    return mod;
+  }
+
   if (openedModules.has(name) && native[name]) {
     return native[name];
   }

@@ -208,6 +208,70 @@ static napi_value w_setCanvas(napi_env rawEnv, napi_callback_info info)
 			rts.colors.emplace_back(canvas, 0, 0);
 		};
 
+		auto applyRenderTargetOptions = [&](Napi::Object obj) {
+			Napi::Value single = obj.Get("canvas");
+			if (!single.IsUndefined() && !single.IsNull() && isObject<Canvas>(env, single))
+				addCanvas(single);
+
+			Napi::Value color = obj.Get("color");
+			if (!color.IsUndefined() && !color.IsNull())
+			{
+				if (color.IsArray())
+				{
+					Napi::Array arr = color.As<Napi::Array>();
+					for (uint32_t i = 0; i < arr.Length(); i++)
+						addCanvas(arr.Get(i));
+				}
+				else if (isObject<Canvas>(env, color))
+				{
+					addCanvas(color);
+				}
+			}
+
+			Napi::Value canvases = obj.Get("canvases");
+			if (canvases.IsArray())
+			{
+				Napi::Array arr = canvases.As<Napi::Array>();
+				for (uint32_t i = 0; i < arr.Length(); i++)
+					addCanvas(arr.Get(i));
+			}
+
+			// Also support numeric keys { 0: canvas0, 1: canvas1, depth: true }
+			for (uint32_t i = 0; i < 8; i++)
+			{
+				Napi::Value indexed = obj.Get(i);
+				if (!indexed.IsUndefined() && !indexed.IsNull() && isObject<Canvas>(env, indexed))
+					addCanvas(indexed);
+				else
+					break;
+			}
+
+			Napi::Value depth = obj.Get("depth");
+			if (depth.IsBoolean() && depth.As<Napi::Boolean>().Value())
+				rts.temporaryRTFlags |= Graphics::TEMPORARY_RT_DEPTH;
+
+			Napi::Value stencil = obj.Get("stencil");
+			if (stencil.IsBoolean() && stencil.As<Napi::Boolean>().Value())
+				rts.temporaryRTFlags |= Graphics::TEMPORARY_RT_STENCIL;
+
+			Napi::Value ds = obj.Get("depthstencil");
+			if (ds.IsUndefined() || ds.IsNull())
+				ds = obj.Get("depthStencil");
+			if (!ds.IsUndefined() && !ds.IsNull())
+			{
+				if (ds.IsBoolean())
+				{
+					if (ds.As<Napi::Boolean>().Value())
+						rts.temporaryRTFlags |= (Graphics::TEMPORARY_RT_DEPTH | Graphics::TEMPORARY_RT_STENCIL);
+				}
+				else if (isObject<Canvas>(env, ds))
+				{
+					Canvas *dsCanvas = checkObject<Canvas>(env, ds);
+					rts.depthStencil = Graphics::RenderTarget(dsCanvas, 0, 0);
+				}
+			}
+		};
+
 		if (args.length() == 1 && args[0].IsArray())
 		{
 			Napi::Array arr = args[0].As<Napi::Array>();
@@ -215,13 +279,24 @@ static napi_value w_setCanvas(napi_env rawEnv, napi_callback_info info)
 			for (uint32_t i = 0; i < len; i++)
 				addCanvas(arr.Get(i));
 		}
+		else if (args.length() == 1 && args[0].IsObject() && !isObject<Canvas>(env, args[0]))
+		{
+			applyRenderTargetOptions(args[0].As<Napi::Object>());
+		}
 		else
 		{
 			for (size_t i = 0; i < args.length(); i++)
-				addCanvas(args[i]);
+			{
+				if (isObject<Canvas>(env, args[i]))
+					addCanvas(args[i]);
+				else if (args[i].IsObject() && !args[i].IsArray())
+					applyRenderTargetOptions(args[i].As<Napi::Object>());
+				else if (!args[i].IsUndefined() && !args[i].IsNull())
+					addCanvas(args[i]);
+			}
 		}
 
-		if (rts.colors.empty())
+		if (rts.colors.empty() && rts.depthStencil.canvas == nullptr)
 			gfx->setCanvas();
 		else
 			gfx->setCanvas(rts);
