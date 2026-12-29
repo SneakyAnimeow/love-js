@@ -24,22 +24,31 @@ uniform mat4 uLightViewProj;
 uniform float uHasSkin;
 uniform mat4 uJointMatrices[64];
 
+varying float vShadowDepth;
+
 vec4 position(mat4 transform_projection, vec4 vertex_position) {
     vec4 localPos = vertex_position;
     if (uHasSkin > 0.5) {
-        mat4 skin = uJointMatrices[int(VertexJoints.x + 0.5)] * VertexWeights.x
-                  + uJointMatrices[int(VertexJoints.y + 0.5)] * VertexWeights.y
-                  + uJointMatrices[int(VertexJoints.z + 0.5)] * VertexWeights.z
-                  + uJointMatrices[int(VertexJoints.w + 0.5)] * VertexWeights.w;
+        ivec4 j = ivec4(clamp(VertexJoints, vec4(0.0), vec4(63.0)));
+        vec4 w = VertexWeights;
+        mat4 skin = uJointMatrices[j.x] * w.x
+                  + uJointMatrices[j.y] * w.y
+                  + uJointMatrices[j.z] * w.z
+                  + uJointMatrices[j.w] * w.w;
         localPos = skin * vertex_position;
     }
-    return uLightViewProj * uModel * localPos;
+    vec4 clip = uLightViewProj * uModel * localPos;
+    vShadowDepth = clip.z / max(clip.w, 0.00001) * 0.5 + 0.5;
+    return clip;
 }
 `;
 
 export const SHADOW_DEPTH_PIXEL_SHADER = `
+varying LOVE_HIGHP_OR_MEDIUMP float vShadowDepth;
+
 vec4 effect(vec4 color, Image tex, vec2 texture_coords, vec2 screen_coords) {
-    return vec4(1.0);
+    float d = clamp(vShadowDepth, 0.0, 1.0);
+    return vec4(d, d, d, 1.0);
 }
 `;
 
@@ -299,9 +308,24 @@ export class ShadowMap {
     if (!gfx || typeof gfx.newCanvas !== "function") {
       throw new Error("love.graphics is not available; open the graphics module first.");
     }
+    // Use a float color Canvas (r32f -> r16f -> rgba16f -> rgba8) paired with
+    // a hardware depth buffer during the shadow pass rather than sampling a
+    // raw depth24 texture directly, which avoids driver quirks on headless
+    // software OpenGL renderers (such as Apple Software Renderer).
+    let format = "r32f";
+    if (typeof gfx.getCanvasFormats === "function") {
+      try {
+        const supported = gfx.getCanvasFormats() ?? {};
+        const preferred = ["r32f", "r16f", "rgba16f", "rgba8"];
+        format = preferred.find((f) => supported[f]) ?? "rgba8";
+      } catch {
+        format = "r32f";
+      }
+    }
     this.depthCanvas = gfx.newCanvas(this.resolution, this.resolution, {
-      format: "depth24",
+      format,
       readable: true,
+      dpiscale: 1,
     });
     if (this.depthCanvas) {
       if (typeof this.depthCanvas.setFilter === "function") {
@@ -387,7 +411,7 @@ export class ShadowMap {
     gfx.push("all");
     try {
       if (typeof gfx.setCanvas === "function") {
-        gfx.setCanvas({ depthstencil: canvas });
+        gfx.setCanvas({ canvas, depth: true });
       }
       if (typeof gfx.setDepthMode === "function") {
         gfx.setDepthMode("lequal", true);
@@ -398,11 +422,14 @@ export class ShadowMap {
       if (typeof gfx.setFrontFaceWinding === "function") {
         gfx.setFrontFaceWinding("ccw");
       }
+      if (typeof gfx.setBlendMode === "function") {
+        gfx.setBlendMode("replace");
+      }
       if (typeof gfx.setColor === "function") {
         gfx.setColor(1, 1, 1, 1);
       }
       if (typeof gfx.clear === "function") {
-        gfx.clear(false, false, true);
+        gfx.clear(1, 1, 1, 1, false, true);
       }
       if (typeof gfx.setShader === "function") {
         gfx.setShader(shader);
