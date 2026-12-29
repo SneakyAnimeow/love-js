@@ -33,7 +33,7 @@ function loadApiSidebar(): DefaultTheme.SidebarItem[] {
 export default defineConfig({
   base: '/love-js/',
   title: 'love-js',
-  description: 'LÖVE 11.5 2D Game Framework on Node.js & TypeScript',
+  description: 'LÖVE 11.5 2D & 3D Game Framework on Node.js & TypeScript',
   cleanUrls: false,
   lastUpdated: true,
   ignoreDeadLinks: false,
@@ -69,6 +69,12 @@ export default defineConfig({
             { text: 'Callbacks & Game Loop', link: '/guide/callbacks' },
             { text: 'Configuration (conf.ts)', link: '/guide/config' },
             { text: 'Hot Reload & Dev Workflow', link: '/guide/hot-reload' }
+          ]
+        },
+        {
+          text: '3D Engine',
+          items: [
+            { text: '3D Graphics & Physics (love.d3)', link: '/guide/3d' }
           ]
         },
         {

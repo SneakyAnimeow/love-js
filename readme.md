@@ -11,6 +11,39 @@
 
 The result is LÖVE 11.5 feature parity across all 19 engine modules, with Node.js's ecosystem (async/await, `setTimeout`, `fetch`, npm packages, `worker_threads`) available alongside the classic 60fps game loop.
 
+## Built-in 3D Engine (`love.d3`)
+
+love-js ships a complete, LÖVR-inspired 3D engine built directly into the runtime — no extra packages, no WebGL shims, and no external asset files required:
+
+- **Drop-in 3D API** — `love.d3` (also importable as `@love-js/love/d3`) provides cameras, orbit/FPS controllers, PBR materials, built-in primitives, billboards, skyboxes, and immediate-mode render passes. Pure 2D games can opt out with `t.modules.d3 = false` in `conf.ts` for zero overhead.
+- **Studio lighting & shadows** — a built-in default camera and studio key light, hemisphere ambient light, distance fog, metallic-roughness PBR shading, procedural or cubemap skyboxes, and real-time 3×3 PCF directional shadow maps (`love.d3.newShadowMap` / `love.d3.renderShadows`).
+- **Native model loading** — C++ glTF 2.0 / GLB (`cgltf`), OBJ + MTL (`fast_obj`), and STL loaders with GPU skeletal skinning and keyframe animations.
+- **Native 3D rigid-body physics** — `love.d3.physics` wraps JoltPhysics v5.2.0 with dynamic/kinematic/static bodies, box/sphere/capsule/cylinder/convex/mesh colliders, joints, contact callbacks, tag filters, and ray/overlap queries.
+- **Seamless zero-copy 2D + 3D compositing** — draw 2D HUDs over 3D scenes, place 2D images/canvases as billboards in 3D, or render 3D into any LÖVE Canvas and reuse it as a regular 2D texture.
+- **Compiled in, not bolted on** — JoltPhysics, `cgltf`, and `fast_obj` are vendored into the single native addon, so prebuilt binaries work out of the box.
+
+```ts
+import love from "@love-js/love";
+
+export function load() {
+  const d3 = (love as any).d3;
+  const camera = d3.newCamera({ fov: 55, position: [0, 3.2, 7] }).lookAt(0, 1, 0);
+  const cube = d3.newMaterial({ baseColor: [0.95, 0.45, 0.35, 1], roughness: 0.35 });
+  const floor = d3.newMaterial({ baseColor: [0.22, 0.26, 0.34, 1], roughness: 0.85 });
+  const shadowMap = d3.newShadowMap({ resolution: 1024, size: 14, near: 1, far: 30 });
+  love.draw = () => {
+    d3.renderShadows(shadowMap, (sp: any) => sp.box(0, 0.6, 0, 1.2, 1.2, 1.2));
+    d3.render(camera, { shadowMap }, (pass: any) => {
+      pass.skybox();
+      pass.setMaterial(floor).plane(0, 0, 0, 14, 14);
+      pass.setMaterial(cube).box(0, 0.6, 0, 1.2);
+    });
+  };
+}
+```
+
+Try the self-contained showcase with `npx love-js ./examples/3d-sandbox` — [`examples/3d-sandbox`](examples/3d-sandbox) demonstrates procedural checkerboard and billboard textures, studio lighting, real-time shadow maps, PBR boxes and spheres, a JoltPhysics pyramid + pendulum, click-to-shoot raycasting, and a 2D HUD over the 3D scene. Read the full [3D Guide](https://sneakyanimeow.github.io/love-js/guide/3d.html) for materials, native models, shadows, physics, and compositing recipes.
+
 ## Install via npm (Recommended)
 
 Prebuilt 64-bit native binaries for Linux, macOS, and Windows are published to npm. `npm install` downloads **only the matching platform binary automatically** (via `optionalDependencies`) — **zero CMake, compiler, or system libraries needed**:
@@ -105,6 +138,7 @@ Pass `--lite` to keep the lightweight JavaScript bundle mode (`.love` archive + 
 | `love.math` | ✅ Full | RandomGenerator, Transform, BezierCurve, triangulation, noise, color/geometry helpers |
 | `love.physics` | ✅ Full | Box2D: Worlds, Bodies, Fixtures, Shapes (Circle/Polygon/Edge/Chain), all Joint types, contacts, ray casts, bounding-box queries |
 | `love.thread` | ✅ Full | Node.js `worker_threads` threads, shared C++ `Channel` registry, native `Object` transfer, `performAtomic`, `wait()` + `waitAsync()` |
+| **Built-in 3D Engine (`love.d3`)** | ✅ Full | LÖVR-inspired passes, PBR materials, procedural/cubemap skyboxes, 3×3 PCF directional shadows, glTF/GLB/OBJ+MTL/STL models with skinning + animation, and JoltPhysics v5.2.0 rigid-body physics (`love.d3.physics`); opt out with `t.modules.d3 = false` |
 | **Bundled libenet** | ✅ Included | Native libenet exposed as `@love-js/love/enet` (`import enet from "@love-js/love/enet"`) |
 | **LuaSocket compat shim** | ✅ Included | `love/socket` (`gettime`, `sleep`, `dns`, `udp`, `tcp`) built on Node.js `net`/`dgram`/`dns` |
 | **UTF-8 compat shim** | ✅ Included | `love/utf8` with Lua 5.3 1-based byte-offset semantics (`char`, `codes`, `codepoint`, `len`, `offset`) |
@@ -133,6 +167,7 @@ love-js
 
 # Run a game folder or .love archive
 love-js ./examples/physics-playground
+love-js ./examples/3d-sandbox
 love-js ./examples/hello-ts
 love-js ./my-game.love
 
@@ -158,6 +193,7 @@ Inside a source checkout you can run the same commands with `node packages/cli/s
 ```bash
 node packages/cli/src/index.ts
 node packages/cli/src/index.ts ./examples/physics-playground
+node packages/cli/src/index.ts ./examples/3d-sandbox
 node packages/cli/src/index.ts pack ./examples/physics-playground playground.love
 node packages/cli/src/index.ts build ./examples/physics-playground ./dist/playground
 node packages/cli/src/index.ts --version
@@ -233,7 +269,7 @@ export function keypressed(key: string): void {
 }
 ```
 
-See `examples/hello-ts` and `examples/physics-playground` for complete runnable games.
+See `examples/hello-ts`, `examples/physics-playground`, and `examples/3d-sandbox` for complete runnable games.
 
 ## Building from Source
 
@@ -302,5 +338,6 @@ love-js is an **altered source version** of LÖVE 11.5 and is **not** the origin
 
 - **love-js additions and modifications** (including `native/`, `packages/`, `examples/`, `tests/`, `docs/`, `.github/workflows/`, `src/common/ScriptRef.h`, and all changes to upstream LÖVE files) are **MIT Licensed** — Copyright (c) 2026 SneakyAnimeow, see [`LICENSE-MIT`](LICENSE-MIT).
 - **Upstream LÖVE 11.5 C++ engine code** remains **zlib Licensed** — Copyright (c) 2006-2024 LOVE Development Team, see [`license.txt`](license.txt) for the full upstream license and third-party notices (ENet, FreeType, SDL2, OpenAL, Box2D, PhysFS, etc.).
+- **Bundled 3D libraries** — [JoltPhysics](https://github.com/jrouwe/JoltPhysics) v5.2.0, [`cgltf`](https://github.com/jkuhlmann/cgltf), and [`fast_obj`](https://github.com/thisistherk/fast_obj) are MIT-licensed and compiled into the native addon for `love.d3` physics and model loading.
 
 By using, modifying, or distributing love-js, you must preserve both license notices and clearly mark altered source versions as such.

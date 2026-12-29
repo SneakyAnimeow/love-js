@@ -8,6 +8,7 @@
 export type * from "./love-base.js";
 export type * from "./love-graphics-math.js";
 export type * from "./love-core-extra.js";
+export type * from "./love-d3.js";
 
 import type {
   LoveDataModule,
@@ -17,6 +18,7 @@ import type {
   LoveWindowModule,
   LoveGraphicsModule,
 } from "./love-graphics-math.js";
+import type { LoveD3Module } from "./love-d3.js";
 
 import type {
   LoveFilesystem,
@@ -84,6 +86,7 @@ export interface LoveModulesConfig {
   touch: boolean;
   video: boolean;
   window: boolean;
+  d3: boolean;
   [name: string]: boolean;
 }
 
@@ -122,6 +125,7 @@ export interface LoveModuleMap {
   physics: LovePhysics;
   thread: LoveThreadModule;
   enet: LoveEnet;
+  d3: LoveD3Module;
 }
 
 export interface Love {
@@ -163,6 +167,8 @@ export interface Love {
   physics: LovePhysics;
   thread: LoveThreadModule;
   enet?: LoveEnet;
+  d3: LoveD3Module;
+  "3d": LoveD3Module;
 
   // Game callbacks
   conf?: (t: LoveConfig) => void;

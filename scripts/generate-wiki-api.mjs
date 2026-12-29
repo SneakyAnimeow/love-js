@@ -54,6 +54,8 @@ const TYPE_FILES = [
   'love-base.d.ts',
   'love-graphics-math.d.ts',
   'love-core-extra.d.ts',
+  'love-d3.d.ts',
+  'd3.d.ts',
   'enet.d.ts',
   'socket.d.ts',
   'utf8.d.ts',
@@ -61,6 +63,7 @@ const TYPE_FILES = [
 
 const CORE_MODULES = [
   'audio',
+  'd3',
   'data',
   'event',
   'filesystem',
@@ -371,6 +374,95 @@ const PAGE_ASSIGNMENTS = {
     functions: ['char', 'codes', 'codepoint', 'len', 'offset'],
     variables: ['charpattern', 'utf8'],
   },
+  d3: {
+    interfaces: [
+      'LoveD3Module',
+      'D3Pass',
+      'D3Camera',
+      'D3OrbitController',
+      'D3FPSController',
+      'D3Material',
+      'D3Model',
+      'D3ShadowMap',
+      'D3ShadowPassHelper',
+      'D3LightManager',
+      'D3Light',
+      'D3PhysicsModule',
+      'D3World',
+      'D3Collider',
+      'D3Joint',
+      'D3Vec2',
+      'D3Vec3',
+      'D3Vec4',
+      'D3Quat',
+      'D3Mat4',
+      'D3Ray',
+      'D3AABB',
+      'D3MathModule',
+      'D3CameraOptions',
+      'D3OrbitControllerOptions',
+      'D3FPSControllerOptions',
+      'D3MaterialOptions',
+      'D3LightOptions',
+      'D3FogConfig',
+      'D3FogOptions',
+      'D3SkyboxOptions',
+      'D3BillboardOptions',
+      'D3RenderTarget',
+      'D3RenderPassOptions',
+      'D3GeometryData',
+      'D3GeometryLike',
+      'D3ShaderCache',
+      'D3PrimitiveMeshCache',
+      'D3ParsedPrimitive',
+      'D3ParsedMesh',
+      'D3ParsedMaterial',
+      'D3ParsedTexture',
+      'D3ParsedNode',
+      'D3ParsedSkin',
+      'D3ParsedAnimChannel',
+      'D3ParsedAnimation',
+      'D3ParsedModelData',
+      'D3PlayAnimationOptions',
+      'D3ModelOptions',
+      'D3NodeTransform',
+      'D3BoundingBox',
+      'D3ModelDrawPrimitive',
+      'D3ModelDrawCall',
+      'D3ShadowMapOptions',
+      'D3WorldOptions',
+      'D3ColliderOptions',
+      'D3JointOptions',
+      'D3Pose',
+      'D3RaycastHit',
+      'D3ContactInfo',
+      'D3ContactCallback',
+      'D3WorldCallbacks',
+    ],
+    types: [
+      'D3CullMode',
+      'D3RGBA',
+      'D3LightType',
+      'D3Color3',
+      'D3ShaderKind',
+      'D3VertexFormat',
+      'D3PrimitiveKind',
+      'D3VertexRow',
+      'D3MeshVerticesInput',
+      'D3IndicesInput',
+      'D3MotionType',
+      'D3ColliderShapeType',
+      'D3JointType',
+      'D3Vec3Input',
+      'D3QuatInput',
+      'D3TagFilter',
+      'D3RenderTargetOptions',
+      'D3CubeImageFace',
+      'D3CubeImageFaces',
+    ],
+    functions: [],
+    variables: ['d3'],
+  },
 };
 
 // Base types also appear on the root page, and the graphics Font object is also
@@ -411,6 +503,22 @@ source.setLooping(true);
 source.setVolume(0.8);
 source.play();`,
     moduleInterface: 'LoveAudio',
+  },
+  d3: {
+    title: 'love.d3',
+    description:
+      'Built-in LÖVR-inspired 3D graphics & physics engine on OpenGL 3.3: PBR shading, cameras, skyboxes, directional shadows, native C++ glTF/OBJ/STL models with skeletal skinning, and native JoltPhysics 3D.',
+    snippet: `import love from "@love-js/love";
+
+love.draw = () => {
+  love.d3.render((pass) => {
+    pass.skybox();
+    pass.setColor(0.95, 0.3, 0.5, 1);
+    pass.box(0, 0.5, 0, 1, 1, 1);
+  });
+  love.graphics.print("2D HUD on top of 3D!", 16, 16);
+};`,
+    moduleInterface: 'LoveD3Module',
   },
   data: {
     title: 'love.data',
@@ -760,7 +868,8 @@ function extractInterface(node, sourceFile, file) {
   const methodGroups = new Map();
 
   for (const member of node.members) {
-    if (ts.isMethodSignature(member)) {
+    if (ts.isMethodSignature(member) || ts.isMethodDeclaration(member)) {
+      if (!member.name) continue;
       const methodName = member.name.getText(sourceFile);
       const jsdoc = getJsDoc(member);
       const text = normalizeNodeText(member, sourceFile);
@@ -776,7 +885,8 @@ function extractInterface(node, sourceFile, file) {
         groups.push(group);
       }
       group.overloads.push({ text, jsdoc });
-    } else if (ts.isPropertySignature(member)) {
+    } else if (ts.isPropertySignature(member) || ts.isPropertyDeclaration(member)) {
+      if (!member.name) continue;
       groups.push({
         kind: 'property',
         name: member.name.getText(sourceFile),
@@ -785,6 +895,14 @@ function extractInterface(node, sourceFile, file) {
         typeText: member.type ? member.type.getText(sourceFile) : '',
         isCallback: Boolean(member.type && ts.isFunctionTypeNode(member.type)),
         optional: Boolean(member.questionToken),
+        order: declarationOrder++,
+      });
+    } else if (ts.isConstructorDeclaration(member)) {
+      groups.push({
+        kind: 'signature',
+        name: 'constructor',
+        text: normalizeNodeText(member, sourceFile),
+        jsdoc: getJsDoc(member),
         order: declarationOrder++,
       });
     } else if (ts.isIndexSignatureDeclaration(member)) {
@@ -885,8 +1003,8 @@ function parseFile(file) {
   );
 
   for (const statement of sourceFile.statements) {
-    if (ts.isInterfaceDeclaration(statement)) {
-      if (hasModifier(statement, ts.SyntaxKind.ExportKeyword)) {
+    if (ts.isInterfaceDeclaration(statement) || ts.isClassDeclaration(statement)) {
+      if (statement.name && hasModifier(statement, ts.SyntaxKind.ExportKeyword)) {
         extractInterface(statement, sourceFile, file);
       }
     } else if (ts.isTypeAliasDeclaration(statement)) {

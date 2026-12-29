@@ -49,6 +49,7 @@
       "default": "./src/compat/utf8.ts"
     },
     "./d3": {
+      "types": "./types/d3.d.ts",
       "default": "./src/d3_entry.ts"
     },
     "./cli": "./src/cli.ts",

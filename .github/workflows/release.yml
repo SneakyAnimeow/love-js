@@ -535,7 +535,7 @@ jobs:
               './enet': { types: './types/enet.d.ts', default: './dist/enet.js' },
               './socket': { types: './types/socket.d.ts', default: './dist/compat/socket.js' },
               './utf8': { types: './types/utf8.d.ts', default: './dist/compat/utf8.js' },
-              './d3': './dist/d3_entry.js',
+              './d3': { types: './types/d3.d.ts', default: './dist/d3_entry.js' },
               './cli': './dist/cli.js',
               './package.json': './package.json',
             },
