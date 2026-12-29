@@ -281,22 +281,59 @@ describe("Phase 7 (3D Phases 2 & 3): Native C++ glTF/OBJ/STL Model Loader, Skele
 
           // 4. GPU-verified Directional Shadow Mapping!
           // Straight-down directional light + flat white floor at y=0 + floating occluder box at (0, 2, 0)
+          const shadowCam = love.d3.newCamera({ fov: 60, position: [0, 6, 6] }).lookAt(0, 0, 0);
+
+          const pBeforeCanvas = love.d3.newRenderTarget(128, 128);
+          love.d3.render(shadowCam, { target: pBeforeCanvas, clearColor: [0, 0, 0, 1] }, (pass) => {
+            pass.setColor(1, 1, 1, 1);
+            pass.plane(0, 0, 0, 16, 16);
+          });
+          const planeBeforeShadows = pBeforeCanvas.newImageData().getPixel(64, 64);
+
           love.d3.clearLights();
           love.d3.setAmbientLight(0.08, 0.08, 0.08, 0.05, 0.05, 0.05);
           love.d3.addDirectionalLight({ direction: [0, -1, -0.05], color: [1, 1, 1], intensity: 2.5 });
+
+          const pLightsCanvas = love.d3.newRenderTarget(128, 128);
+          love.d3.render(shadowCam, { target: pLightsCanvas, clearColor: [0, 0, 0, 1] }, (pass) => {
+            pass.setColor(1, 1, 1, 1);
+            pass.plane(0, 0, 0, 16, 16);
+          });
+          const planeAfterLights = pLightsCanvas.newImageData().getPixel(64, 64);
 
           const shadowMap = love.d3.newShadowMap({ resolution: 512, size: 12, near: 0.5, far: 30, bias: 0.005 });
           love.d3.renderShadows(shadowMap, (sp) => {
             sp.box(0, 2.0, 0, 2.0, 0.5, 2.0); // occluder casting shadow on center of floor!
           });
 
-          const shadowCam = love.d3.newCamera({ fov: 60, position: [0, 6, 6] }).lookAt(0, 0, 0);
           const noShadowCanvas = love.d3.newRenderTarget(128, 128);
           love.d3.render(shadowCam, { target: noShadowCanvas, clearColor: [0, 0, 0, 1] }, (pass) => {
             pass.setColor(1, 1, 1, 1);
             pass.plane(0, 0, 0, 16, 16);
           });
           const noShadowCenter = noShadowCanvas.newImageData().getPixel(64, 64);
+
+          const cullNoneCanvas = love.d3.newRenderTarget(128, 128);
+          love.d3.render(shadowCam, { target: cullNoneCanvas, clearColor: [0, 0, 0, 1] }, (pass) => {
+            pass.setCullMode("none");
+            pass.setColor(1, 1, 1, 1);
+            pass.plane(0, 0, 0, 16, 16);
+          });
+          const planeCullNone = cullNoneCanvas.newImageData().getPixel(64, 64);
+
+          const boxCanvas = love.d3.newRenderTarget(128, 128);
+          love.d3.render(shadowCam, { target: boxCanvas, clearColor: [0, 0, 0, 1] }, (pass) => {
+            pass.setColor(1, 1, 1, 1);
+            pass.box(0, -0.5, 0, 16, 1, 16);
+          });
+          const boxAfterShadows = boxCanvas.newImageData().getPixel(64, 64);
+
+          const unlitCanvas = love.d3.newRenderTarget(128, 128);
+          love.d3.render(shadowCam, { target: unlitCanvas, clearColor: [0, 0, 0, 1] }, (pass) => {
+            pass.setMaterial(love.d3.newMaterial({ unlit: true, baseColor: [1, 1, 1, 1] }));
+            pass.plane(0, 0, 0, 16, 16);
+          });
+          const planeUnlit = unlitCanvas.newImageData().getPixel(64, 64);
 
           const shadowCanvas = love.d3.newRenderTarget(128, 128);
           love.d3.render(shadowCam, { target: shadowCanvas, clearColor: [0, 0, 0, 1], shadowMap }, (pass) => {
@@ -321,7 +358,12 @@ describe("Phase 7 (3D Phases 2 & 3): Native C++ glTF/OBJ/STL Model Loader, Skele
             stlMaxY: stlBounds.max.y,
             shadowMapCenter,
             shadowMapCorner,
+            planeBeforeShadows,
+            planeAfterLights,
             noShadowCenter,
+            planeCullNone,
+            boxAfterShadows,
+            planeUnlit,
             shadowedFloor,
             litFloor,
           }));
