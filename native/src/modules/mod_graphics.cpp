@@ -518,6 +518,9 @@ static napi_value w_polygon(napi_env rawEnv, napi_callback_info info)
 		Args args(rawEnv, info);
 		auto mode = checkEnum<Graphics::DrawMode>(env, args[0], Graphics::getConstant, "draw mode");
 		auto verts = readVertices(args, 1);
+		if (verts.size() < 3)
+			throw love::Exception("Need at least three vertices to draw a polygon.");
+		verts.push_back(verts.front());
 		gfxInstance()->polygon(mode, verts.data(), verts.size());
 		return env.Undefined();
 	});
