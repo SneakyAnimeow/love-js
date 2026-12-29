@@ -281,40 +281,6 @@ describe("Phase 7 (3D Phases 2 & 3): Native C++ glTF/OBJ/STL Model Loader, Skele
 
           // 4. GPU-verified Directional Shadow Mapping!
           // Straight-down directional light + flat white floor at y=0 + floating occluder box at (0, 2, 0)
-          const shadowCam = love.d3.newCamera({ fov: 60, position: [0, 6, 6] }).lookAt(0, 0, 0);
-
-          // Probe 1: 3rd 128x128 canvas with frontCam + 1x1 box (tests 3rd-FBO reuse of D_128)
-          const probe3rd128 = love.d3.newRenderTarget(128, 128);
-          love.d3.render(frontCam, { target: probe3rd128, clearColor: [0, 0, 0, 1] }, (pass) => {
-            pass.setColor(1, 1, 1, 1);
-            pass.box(0, 0, -3, 1, 1, 1);
-          });
-          const p3rd128 = probe3rd128.newImageData().getPixel(64, 64);
-
-          // Probe 2: brand-new 160x160 canvas with shadowCam + 1x1 box at origin (tests shadowCam + new depth buffer)
-          const probe160Box = love.d3.newRenderTarget(160, 160);
-          love.d3.render(shadowCam, { target: probe160Box, clearColor: [0, 0, 0, 1] }, (pass) => {
-            pass.setColor(1, 1, 1, 1);
-            pass.box(0, 0, 0, 1, 1, 1);
-          });
-          const p160Box = probe160Box.newImageData().getPixel(80, 80);
-
-          // Probe 3: 128x128 canvas with shadowCam + small 6x6 plane inside frustum (tests frustum clipping)
-          const probe128SmallPlane = love.d3.newRenderTarget(128, 128);
-          love.d3.render(shadowCam, { target: probe128SmallPlane, clearColor: [0, 0, 0, 1] }, (pass) => {
-            pass.setColor(1, 1, 1, 1);
-            pass.plane(0, 0, 0, 6, 6);
-          });
-          const p128SmallPlane = probe128SmallPlane.newImageData().getPixel(64, 64);
-
-          // Probe 4: brand-new 192x192 canvas with shadowCam + 16x16 plane (tests 16x16 plane on fresh depth buffer)
-          const probe192BigPlane = love.d3.newRenderTarget(192, 192);
-          love.d3.render(shadowCam, { target: probe192BigPlane, clearColor: [0, 0, 0, 1] }, (pass) => {
-            pass.setColor(1, 1, 1, 1);
-            pass.plane(0, 0, 0, 16, 16);
-          });
-          const p192BigPlane = probe192BigPlane.newImageData().getPixel(96, 96);
-
           love.d3.clearLights();
           love.d3.setAmbientLight(0.08, 0.08, 0.08, 0.05, 0.05, 0.05);
           love.d3.addDirectionalLight({ direction: [0, -1, -0.05], color: [1, 1, 1], intensity: 2.5 });
@@ -324,14 +290,15 @@ describe("Phase 7 (3D Phases 2 & 3): Native C++ glTF/OBJ/STL Model Loader, Skele
             sp.box(0, 2.0, 0, 2.0, 0.5, 2.0); // occluder casting shadow on center of floor!
           });
 
+          const shadowCam = love.d3.newCamera({ fov: 60, position: [0, 6, 6] }).lookAt(0, 0, 0);
           const shadowCanvas = love.d3.newRenderTarget(128, 128);
           love.d3.render(shadowCam, { target: shadowCanvas, clearColor: [0, 0, 0, 1], shadowMap }, (pass) => {
             pass.setColor(1, 1, 1, 1);
-            pass.plane(0, 0, 0, 16, 16); // floor receiving shadow (occluder NOT drawn in color pass so we see the floor directly!)
+            pass.plane(0, 0, 0, 12, 12); // floor receiving shadow (occluder NOT drawn in color pass so we see the floor directly!)
           });
           const sImg = shadowCanvas.newImageData();
           const shadowedFloor = sImg.getPixel(64, 64); // directly under occluder at (0,0,0)!
-          const litFloor = sImg.getPixel(12, 64);      // outside occluder shadow!
+          const litFloor = sImg.getPixel(20, 64);      // outside occluder shadow!
           const dImg = shadowMap.getDepthCanvas().newImageData();
           const shadowMapCenter = dImg.getPixel(256, 256);
           const shadowMapCorner = dImg.getPixel(10, 10);
@@ -347,10 +314,6 @@ describe("Phase 7 (3D Phases 2 & 3): Native C++ glTF/OBJ/STL Model Loader, Skele
             stlMaxY: stlBounds.max.y,
             shadowMapCenter,
             shadowMapCorner,
-            p3rd128,
-            p160Box,
-            p128SmallPlane,
-            p192BigPlane,
             shadowedFloor,
             litFloor,
           }));

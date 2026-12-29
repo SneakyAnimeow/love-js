@@ -560,7 +560,7 @@ function createPrimitiveGeometry(kind: PrimitiveKind): GeometryData {
     case "sphere":
       return createSphereGeometry();
     case "plane":
-      return createPlaneGeometry();
+      return createPlaneGeometry(1, 1, 8, 8);
     case "quad":
       return createQuadGeometry();
     case "cylinder":
