@@ -1,4 +1,4 @@
-# love-js 11.5 (LÖVE 11.5 on Node.js / TypeScript)
+# love-js 11.6 (LÖVE 11.5 + 3D on Node.js / TypeScript)
 
 [![CI workflow](https://github.com/SneakyAnimeow/love-js/actions/workflows/main.yml/badge.svg)](https://github.com/SneakyAnimeow/love-js/actions/workflows/main.yml)
 [![Wiki & API Docs](https://img.shields.io/badge/wiki-docs-EA316E?logo=readthedocs&logoColor=white)](https://sneakyanimeow.github.io/love-js/)
@@ -7,7 +7,7 @@
 [![License: MIT + Zlib](https://img.shields.io/badge/license-MIT%20%2B%20Zlib-blue.svg)](#dual-licensing--attribution)
 [![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodejs&logoColor=white)](https://nodejs.org/)
 
-**love-js 11.5** is a Node.js / TypeScript port & fork of [LÖVE 11.5 (Mysterious Mysteries)](https://github.com/love2d/love) that replaces the Lua/LuaJIT scripting runtime with **JavaScript/TypeScript on Node.js**. The original LÖVE C++ engine is compiled as a Lua-free static core (`LOVE_NO_LUA` / `liblove_core.a`) and exposed to Node.js through a context-aware Node-API (`NAPI_VERSION=9`) native addon (`build/liblove_node.node`), while a TypeScript runtime layer ports LÖVE's boot, configuration, callback, event, shader, video, thread, and No Game logic to Node.js.
+**love-js 11.6** is a Node.js / TypeScript port & fork of [LÖVE 11.5 (Mysterious Mysteries)](https://github.com/love2d/love) with a built-in LÖVR-inspired 3D engine (`love.d3`). It replaces the Lua/LuaJIT scripting runtime with **JavaScript/TypeScript on Node.js**. The original LÖVE C++ engine is compiled as a Lua-free static core (`LOVE_NO_LUA` / `liblove_core.a`) and exposed to Node.js through a context-aware Node-API (`NAPI_VERSION=9`) native addon (`build/liblove_node.node`), while a TypeScript runtime layer ports LÖVE's boot, configuration, callback, event, shader, video, thread, and No Game logic to Node.js.
 
 The result is LÖVE 11.5 feature parity across all 19 engine modules, with Node.js's ecosystem (async/await, `setTimeout`, `fetch`, npm packages, `worker_threads`) available alongside the classic 60fps game loop.
 

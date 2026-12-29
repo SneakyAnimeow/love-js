@@ -15,9 +15,10 @@ describe("Phase 1: Runtime Bridge & Tier 1 Modules", () => {
     love.filesystem.init(process.execPath);
   });
 
-  describe("Versioning (11.5)", () => {
-    it("reports 11.5 and is compatible with 11.5 and 11.4", () => {
-      expect(love._version).toBe("11.5");
+  describe("Versioning (11.6)", () => {
+    it("reports 11.6 and is compatible with 11.6, 11.5, and 11.4", () => {
+      expect(love._version).toBe("11.6");
+      expect(love.isVersionCompatible("11.6")).toBe(true);
       expect(love.isVersionCompatible("11.5")).toBe(true);
       expect(love.isVersionCompatible("11.4")).toBe(true);
     });

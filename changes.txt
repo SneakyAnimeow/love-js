@@ -1,3 +1,14 @@
+LOVE 11.6 [love-js 3D Edition]
+------------------------------
+
+* Added built-in LÖVR-inspired 3D graphics & physics engine under `love.d3` (also `love["3d"]` and `@love-js/love/d3`), opt-out via `t.modules.d3 = false` with 100% lazy GPU and physics allocation so 2D games incur zero overhead.
+* Added 3D math (`Vec2`, `Vec3`, `Vec4`, `Quat`, `Mat4`, ray intersection), `Camera`, `OrbitController`, `FPSController`, built-in default camera & studio lighting, PBR/unlit/skybox shaders, primitives, billboards, cubemap `love.graphics.newCubeImage`, depth-attached `setCanvas`, and seamless 2D+3D compositing.
+* Added native C++ glTF 2.0 / GLB (`cgltf`), OBJ+MTL (`fast_obj`), and STL model loader with GPU skeletal skinning (up to 64 joints) and step/linear/cubicspline keyframe animation.
+* Added 3x3 PCF directional shadow mapping (`love.d3.newShadowMap` / `love.d3.renderShadows`).
+* Added native C++ 3D rigid-body physics (`JoltPhysics v5.2.0`) under `love.d3.physics` with dynamic/kinematic/static bodies, box/sphere/capsule/cylinder/convex/mesh colliders, sensors, 16 collision tags, thread-safe contact events, raycasts, overlap queries, and 6 joint types.
+* Added strict TypeScript declarations for `love.d3`, interactive `examples/3d-sandbox`, and updated VitePress wiki 3D Guide & auto-generated API docs.
+* Fixed `love.graphics.polygon` loop closing and `< 3` vertex validation.
+
 love-js 11.5 [Mysterious Mysteries]
 --------------------------------------
 

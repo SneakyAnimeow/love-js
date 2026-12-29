@@ -52,7 +52,7 @@ export default defineConfig({
       { text: 'Native Builds', link: '/guide/packaging' },
       { text: 'Migrating from Lua', link: '/guide/migrating-from-lua' },
       {
-        text: 'v11.5',
+        text: 'v11.6',
         items: [
           { text: 'npm (@love-js/love)', link: 'https://www.npmjs.com/package/@love-js/love' },
           { text: 'GitHub Releases', link: 'https://github.com/SneakyAnimeow/love-js/releases' },
