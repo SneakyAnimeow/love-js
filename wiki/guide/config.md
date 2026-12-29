@@ -153,7 +153,7 @@ There are 20 window fields in `LoveWindowConfig`:
 | `highdpi` | `boolean` | `false` | Request high-DPI mode on Retina/high-DPI displays. |
 | `usedpiscale` | `boolean` | `true` | Automatically scale coordinates by the display's DPI scale factor. |
 
-::: note
+::: info
 `vsync` also controls how the runtime schedules frames between libuv ticks: when the window is open and vsync is enabled (nonzero), frames are scheduled with `setImmediate`, otherwise with a 1 ms `setTimeout`. See [Callbacks](/guide/callbacks#async-and-the-node-js-event-loop).
 :::
 
