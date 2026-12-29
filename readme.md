@@ -339,5 +339,6 @@ love-js is an **altered source version** of LÖVE 11.5 and is **not** the origin
 - **love-js additions and modifications** (including `native/`, `packages/`, `examples/`, `tests/`, `docs/`, `.github/workflows/`, `src/common/ScriptRef.h`, and all changes to upstream LÖVE files) are **MIT Licensed** — Copyright (c) 2026 SneakyAnimeow, see [`LICENSE-MIT`](LICENSE-MIT).
 - **Upstream LÖVE 11.5 C++ engine code** remains **zlib Licensed** — Copyright (c) 2006-2024 LOVE Development Team, see [`license.txt`](license.txt) for the full upstream license and third-party notices (ENet, FreeType, SDL2, OpenAL, Box2D, PhysFS, etc.).
 - **Bundled 3D libraries** — [JoltPhysics](https://github.com/jrouwe/JoltPhysics) v5.2.0, [`cgltf`](https://github.com/jkuhlmann/cgltf), and [`fast_obj`](https://github.com/thisistherk/fast_obj) are MIT-licensed and compiled into the native addon for `love.d3` physics and model loading.
+- **3D API inspiration & credits** — the `love.d3` (`love["3d"]`) immediate-mode 3D graphics and 3D physics API is heavily inspired by **[LÖVR](https://lovr.org/)** ([`bjornbytes/lovr`](https://github.com/bjornbytes/lovr), MIT Licensed). Thank you to Bjorn Swenson and the LÖVR contributors for the design inspiration.
 
 By using, modifying, or distributing love-js, you must preserve both license notices and clearly mark altered source versions as such.

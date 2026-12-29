@@ -56,7 +56,8 @@ export default defineConfig({
         items: [
           { text: 'npm (@love-js/love)', link: 'https://www.npmjs.com/package/@love-js/love' },
           { text: 'GitHub Releases', link: 'https://github.com/SneakyAnimeow/love-js/releases' },
-          { text: 'Upstream LÖVE 11.5', link: 'https://love2d.org/' }
+          { text: 'Upstream LÖVE 11.5', link: 'https://love2d.org/' },
+          { text: 'LÖVR (3D API Inspiration)', link: 'https://lovr.org/' }
         ]
       }
     ],
