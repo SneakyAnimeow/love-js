@@ -105,6 +105,10 @@ varying LOVE_HIGHP_OR_MEDIUMP vec3 vWorldPos;
 varying LOVE_HIGHP_OR_MEDIUMP vec3 vNormal;
 varying LOVE_HIGHP_OR_MEDIUMP vec4 vLightSpacePos;
 
+float unpackDepth24(vec3 rgb) {
+    return (rgb.r * 255.0 * 65536.0 + rgb.g * 255.0 * 256.0 + rgb.b * 255.0) / 16777215.0;
+}
+
 float sampleShadowVisibility(vec4 lightSpacePos, vec3 N, vec3 L) {
     if (uShadowEnabled < 0.5) {
         return 1.0;
@@ -120,7 +124,7 @@ float sampleShadowVisibility(vec4 lightSpacePos, vec3 N, vec3 L) {
     for (int x = -1; x <= 1; x++) {
         for (int y = -1; y <= 1; y++) {
             vec2 offset = vec2(float(x), float(y)) * uShadowTexelSize;
-            float pcfDepth = Texel(uShadowMap, projCoords.xy + offset).r;
+            float pcfDepth = unpackDepth24(Texel(uShadowMap, projCoords.xy + offset).rgb);
             lit += (currentDepth <= pcfDepth) ? 1.0 : 0.0;
         }
     }

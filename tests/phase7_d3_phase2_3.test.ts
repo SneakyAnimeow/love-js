@@ -299,8 +299,12 @@ describe("Phase 7 (3D Phases 2 & 3): Native C++ glTF/OBJ/STL Model Loader, Skele
           const sImg = shadowCanvas.newImageData();
           const shadowedFloor = sImg.getPixel(64, 64); // directly under occluder at (0,0,0)!
           const litFloor = sImg.getPixel(12, 64);      // outside occluder shadow!
+          const dImg = shadowMap.getDepthCanvas().newImageData();
+          const shadowMapCenter = dImg.getPixel(256, 256);
+          const shadowMapCorner = dImg.getPixel(10, 10);
 
           console.log(JSON.stringify({
+            renderer: love.graphics.getRendererInfo(),
             animNames,
             boneX,
             skinTx,
@@ -308,6 +312,8 @@ describe("Phase 7 (3D Phases 2 & 3): Native C++ glTF/OBJ/STL Model Loader, Skele
             objCenterPx,
             stlMinX: stlBounds.min.x,
             stlMaxY: stlBounds.max.y,
+            shadowMapCenter,
+            shadowMapCorner,
             shadowedFloor,
             litFloor,
           }));
@@ -324,25 +330,26 @@ describe("Phase 7 (3D Phases 2 & 3): Native C++ glTF/OBJ/STL Model Loader, Skele
       ).trim();
 
       const parsed = JSON.parse(out.split("\n").pop()!);
-      expect(parsed.animNames).toEqual(["MoveRight"]);
-      expect(parsed.boneX).toBeCloseTo(1.0, 3);
-      expect(parsed.skinTx).toBeCloseTo(1.0, 3);
+      const diag = JSON.stringify(parsed);
+      expect(parsed.animNames, diag).toEqual(["MoveRight"]);
+      expect(parsed.boneX, diag).toBeCloseTo(1.0, 3);
+      expect(parsed.skinTx, diag).toBeCloseTo(1.0, 3);
 
       // Skinned GLB red quad rendered at center after GPU vertex skinning shifted it by +1
-      expect(parsed.glbCenterPx[0]).toBeGreaterThan(0.35);
-      expect(parsed.glbCenterPx[0]).toBeGreaterThan(parsed.glbCenterPx[2] * 2);
+      expect(parsed.glbCenterPx[0], diag).toBeGreaterThan(0.35);
+      expect(parsed.glbCenterPx[0], diag).toBeGreaterThan(parsed.glbCenterPx[2] * 2);
 
       // OBJ + MTL green triangle rendered at center
-      expect(parsed.objCenterPx[1]).toBeGreaterThan(0.3);
-      expect(parsed.objCenterPx[1]).toBeGreaterThan(parsed.objCenterPx[0] * 2);
+      expect(parsed.objCenterPx[1], diag).toBeGreaterThan(0.3);
+      expect(parsed.objCenterPx[1], diag).toBeGreaterThan(parsed.objCenterPx[0] * 2);
 
       // Binary STL bounds
-      expect(parsed.stlMinX).toBeCloseTo(-1, 3);
-      expect(parsed.stlMaxY).toBeCloseTo(1, 3);
+      expect(parsed.stlMinX, diag).toBeCloseTo(-1, 3);
+      expect(parsed.stlMaxY, diag).toBeCloseTo(1, 3);
 
       // Directional shadow map: shadowed center floor must be noticeably darker than lit outer floor!
-      expect(parsed.litFloor[0]).toBeGreaterThan(0.5);
-      expect(parsed.shadowedFloor[0]).toBeLessThan(parsed.litFloor[0] * 0.7);
+      expect(parsed.litFloor[0], diag).toBeGreaterThan(0.5);
+      expect(parsed.shadowedFloor[0], diag).toBeLessThan(parsed.litFloor[0] * 0.7);
     } finally {
       rmSync(tmpDir, { recursive: true, force: true });
     }

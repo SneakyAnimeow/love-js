@@ -46,9 +46,16 @@ vec4 position(mat4 transform_projection, vec4 vertex_position) {
 export const SHADOW_DEPTH_PIXEL_SHADER = `
 varying LOVE_HIGHP_OR_MEDIUMP float vShadowDepth;
 
+vec4 packDepth24(float d) {
+    float v = floor(clamp(d, 0.0, 1.0) * 16777215.0 + 0.5);
+    float r = floor(v / 65536.0);
+    float g = floor((v - r * 65536.0) / 256.0);
+    float b = v - r * 65536.0 - g * 256.0;
+    return vec4(r / 255.0, g / 255.0, b / 255.0, 1.0);
+}
+
 vec4 effect(vec4 color, Image tex, vec2 texture_coords, vec2 screen_coords) {
-    float d = clamp(vShadowDepth, 0.0, 1.0);
-    return vec4(d, d, d, 1.0);
+    return packDepth24(vShadowDepth);
 }
 `;
 
@@ -308,22 +315,12 @@ export class ShadowMap {
     if (!gfx || typeof gfx.newCanvas !== "function") {
       throw new Error("love.graphics is not available; open the graphics module first.");
     }
-    // Use a float color Canvas (r32f -> r16f -> rgba16f -> rgba8) paired with
-    // a hardware depth buffer during the shadow pass rather than sampling a
-    // raw depth24 texture directly, which avoids driver quirks on headless
-    // software OpenGL renderers (such as Apple Software Renderer).
-    let format = "r32f";
-    if (typeof gfx.getCanvasFormats === "function") {
-      try {
-        const supported = gfx.getCanvasFormats() ?? {};
-        const preferred = ["r32f", "r16f", "rgba16f", "rgba8"];
-        format = preferred.find((f) => supported[f]) ?? "rgba8";
-      } catch {
-        format = "r32f";
-      }
-    }
+    // Store 24-bit packed depth in a standard rgba8 Canvas paired with a
+    // hardware depth buffer during the shadow pass. Plain rgba8 avoids both
+    // depth-sampler and single-channel float-texture quirks on software /
+    // paravirtualized OpenGL drivers while keeping full 24-bit precision.
     this.depthCanvas = gfx.newCanvas(this.resolution, this.resolution, {
-      format,
+      format: "rgba8",
       readable: true,
       dpiscale: 1,
     });

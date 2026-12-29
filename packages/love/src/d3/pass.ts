@@ -179,6 +179,7 @@ export class Pass {
 
       // 3D-friendly render state.
       gfx.setColor(1, 1, 1, 1);
+      if (typeof gfx.setBlendMode === "function") gfx.setBlendMode("alpha");
       gfx.setDepthMode("lequal", true);
       gfx.setMeshCullMode("back");
       gfx.setFrontFaceWinding("ccw");
