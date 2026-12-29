@@ -291,6 +291,13 @@ describe("Phase 7 (3D Phases 2 & 3): Native C++ glTF/OBJ/STL Model Loader, Skele
           });
 
           const shadowCam = love.d3.newCamera({ fov: 60, position: [0, 6, 6] }).lookAt(0, 0, 0);
+          const noShadowCanvas = love.d3.newRenderTarget(128, 128);
+          love.d3.render(shadowCam, { target: noShadowCanvas, clearColor: [0, 0, 0, 1] }, (pass) => {
+            pass.setColor(1, 1, 1, 1);
+            pass.plane(0, 0, 0, 16, 16);
+          });
+          const noShadowCenter = noShadowCanvas.newImageData().getPixel(64, 64);
+
           const shadowCanvas = love.d3.newRenderTarget(128, 128);
           love.d3.render(shadowCam, { target: shadowCanvas, clearColor: [0, 0, 0, 1], shadowMap }, (pass) => {
             pass.setColor(1, 1, 1, 1);
@@ -314,6 +321,7 @@ describe("Phase 7 (3D Phases 2 & 3): Native C++ glTF/OBJ/STL Model Loader, Skele
             stlMaxY: stlBounds.max.y,
             shadowMapCenter,
             shadowMapCorner,
+            noShadowCenter,
             shadowedFloor,
             litFloor,
           }));

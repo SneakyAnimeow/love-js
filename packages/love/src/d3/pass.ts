@@ -476,6 +476,7 @@ export class Pass {
       this.shadowMap.applyToShader(shader);
     } else {
       this.sendIf(shader, "uShadowEnabled", 0);
+      this.sendMatrixIf(shader, "uLightViewProj", new Mat4());
     }
 
     this.lights.applyToShader(shader);

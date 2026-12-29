@@ -27,7 +27,6 @@ uniform float uFlipY;
 uniform float uHasSkin;
 uniform mat4 uJointMatrices[64];
 
-uniform float uShadowEnabled;
 uniform mat4 uLightViewProj;
 
 varying vec3 vWorldPos;
@@ -53,12 +52,7 @@ vec4 position(mat4 transform_projection, vec4 vertex_position) {
     vec4 worldPos = uModel * localPos;
     vWorldPos = worldPos.xyz;
     vNormal = mat3(uNormalMat) * localNormal;
-
-    if (uShadowEnabled > 0.5) {
-        vLightSpacePos = uLightViewProj * worldPos;
-    } else {
-        vLightSpacePos = vec4(0.0);
-    }
+    vLightSpacePos = uLightViewProj * worldPos;
 
     vec4 clip = uViewProj * worldPos;
     clip.y *= uFlipY;
@@ -109,6 +103,11 @@ float unpackDepth24(vec3 rgb) {
     return (rgb.r * 255.0 * 65536.0 + rgb.g * 255.0 * 256.0 + rgb.b * 255.0) / 16777215.0;
 }
 
+float shadowTap(vec2 uv, float currentDepth) {
+    float pcfDepth = unpackDepth24(Texel(uShadowMap, uv).rgb);
+    return (currentDepth <= pcfDepth) ? 1.0 : 0.0;
+}
+
 float sampleShadowVisibility(vec4 lightSpacePos, vec3 N, vec3 L) {
     if (uShadowEnabled < 0.5) {
         return 1.0;
@@ -118,16 +117,20 @@ float sampleShadowVisibility(vec4 lightSpacePos, vec3 N, vec3 L) {
     if (projCoords.z > 1.0 || projCoords.x < 0.0 || projCoords.x > 1.0 || projCoords.y < 0.0 || projCoords.y > 1.0) {
         return 1.0;
     }
-    float bias = max(uShadowBias * (1.0 - dot(N, L)), uShadowBias * 0.5);
+    float bias = max(uShadowBias * (1.0 - max(dot(N, L), 0.0)), uShadowBias * 0.5);
     float currentDepth = projCoords.z - bias;
+    vec2 ts = uShadowTexelSize;
+    vec2 uv = projCoords.xy;
     float lit = 0.0;
-    for (int x = -1; x <= 1; x++) {
-        for (int y = -1; y <= 1; y++) {
-            vec2 offset = vec2(float(x), float(y)) * uShadowTexelSize;
-            float pcfDepth = unpackDepth24(Texel(uShadowMap, projCoords.xy + offset).rgb);
-            lit += (currentDepth <= pcfDepth) ? 1.0 : 0.0;
-        }
-    }
+    lit += shadowTap(uv + vec2(-ts.x, -ts.y), currentDepth);
+    lit += shadowTap(uv + vec2(  0.0, -ts.y), currentDepth);
+    lit += shadowTap(uv + vec2( ts.x, -ts.y), currentDepth);
+    lit += shadowTap(uv + vec2(-ts.x,   0.0), currentDepth);
+    lit += shadowTap(uv,                      currentDepth);
+    lit += shadowTap(uv + vec2( ts.x,   0.0), currentDepth);
+    lit += shadowTap(uv + vec2(-ts.x,  ts.y), currentDepth);
+    lit += shadowTap(uv + vec2(  0.0,  ts.y), currentDepth);
+    lit += shadowTap(uv + vec2( ts.x,  ts.y), currentDepth);
     return lit / 9.0;
 }
 
@@ -189,6 +192,14 @@ vec4 effect(vec4 color, Image tex, vec2 texture_coords, vec2 screen_coords) {
     vec3 Lo = vec3(0.0);
     float NdotV = max(dot(N, V), 0.0001);
 
+    // Evaluate directional shadow visibility in uniform control flow outside
+    // the light loop for compatibility with strict/software GLSL JIT drivers.
+    float shadowVis0 = 1.0;
+    if (uShadowEnabled > 0.5 && uLightCount > 0 && uLightPosType[0].w < 0.5) {
+        vec3 L0 = normalize(-uLightPosType[0].xyz);
+        shadowVis0 = sampleShadowVisibility(vLightSpacePos, N, L0);
+    }
+
     for (int i = 0; i < MAX_LIGHTS; i++) {
         if (i >= uLightCount) {
             break;
@@ -230,9 +241,7 @@ vec4 effect(vec4 color, Image tex, vec2 texture_coords, vec2 screen_coords) {
 
         float NdotL = max(dot(N, L), 0.0);
         if (NdotL > 0.0 && atten > 0.0) {
-            float shadowVis = (posType.w < 0.5 && i == 0)
-                ? sampleShadowVisibility(vLightSpacePos, N, L)
-                : 1.0;
+            float shadowVis = (i == 0 && posType.w < 0.5) ? shadowVis0 : 1.0;
             vec3 radiance = colorInt.rgb * colorInt.a * atten * shadowVis;
             vec3 H = normalize(V + L);
             float NdotH = max(dot(N, H), 0.0);
