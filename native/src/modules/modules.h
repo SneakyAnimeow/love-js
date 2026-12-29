@@ -33,5 +33,6 @@ Napi::Object openPhysics(Napi::Env env);
 Napi::Object openThread(Napi::Env env);
 Napi::Object openEnet(Napi::Env env);
 Napi::Object openD3Model(Napi::Env env);
+Napi::Object openD3Physics(Napi::Env env);
 
 } // namespace lovejs

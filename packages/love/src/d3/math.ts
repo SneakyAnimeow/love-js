@@ -596,6 +596,10 @@ export class Quat {
     return this;
   }
 
+  dot(q: Quat): number {
+    return this.x * q.x + this.y * q.y + this.z * q.z + this.w * q.w;
+  }
+
   slerp(q: Quat, t: number): this {
     let qx = q.x;
     let qy = q.y;

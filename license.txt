@@ -1392,3 +1392,6 @@ Copyright (c) 2018-2025 Johannes Kuhlmann
 
 fast_obj (src/libraries/fast_obj/fast_obj.h) — MIT License
 Copyright (c) 2018-2021 Richard Knight
+
+JoltPhysics (v5.2.0, fetched via CMake FetchContent) — MIT License
+Copyright (c) 2021 Jorrit Rouwe

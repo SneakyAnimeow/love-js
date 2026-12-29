@@ -38,6 +38,7 @@ import { Model, VERTEX_FORMAT_3D_SKINNED, MAX_SKIN_JOINTS } from "./model.ts";
 import type { ParsedModelData, PlayAnimationOptions } from "./model.ts";
 import { ShadowMap } from "./shadows.ts";
 import type { ShadowMapOptions, ShadowPassHelper } from "./shadows.ts";
+import { createD3PhysicsModule, World3D, Collider, Joint } from "./physics.ts";
 import {
   VERTEX_FORMAT_3D,
   createBoxGeometry,
@@ -392,9 +393,15 @@ export function createD3Module(love: any): any {
     rayIntersectPlane,
   };
 
+  const physicsApi = createD3PhysicsModule(love);
+
   const d3: any = {
     // Math
     math: mathApi,
+    physics: physicsApi,
+    World3D,
+    Collider,
+    Joint,
     Vec2,
     Vec3,
     Vec4,

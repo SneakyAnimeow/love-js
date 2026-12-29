@@ -1,6 +1,6 @@
 # Copyright (c) 2026 SneakyAnimeow — MIT License (see LICENSE-MIT)
 
-cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 3.20)
 project(lovejs_native LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -108,6 +108,7 @@ set(LOVE_NODE_SRC
 	src/modules/mod_thread.cpp
 	src/modules/mod_enet.cpp
 	src/modules/mod_d3_model.cpp
+	src/modules/mod_d3_physics.cpp
 	src/modules/mod_graphics.cpp
 	src/modules/graphics_factories_a.cpp
 	src/modules/graphics_factories_b.cpp
@@ -153,7 +154,39 @@ target_include_directories(liblove_node PRIVATE
 	"${NODE_ADDON_API_DIR}"
 )
 
-target_link_libraries(liblove_node PRIVATE love_core)
+# Fetch & build JoltPhysics (MIT, zero external dependencies) for love.d3.physics
+include(FetchContent)
+set(OVERRIDE_CXX_FLAGS OFF CACHE BOOL "" FORCE)
+set(INTERPROCEDURAL_OPTIMIZATION OFF CACHE BOOL "" FORCE)
+set(ENABLE_ALL_WARNINGS OFF CACHE BOOL "" FORCE)
+set(GENERATE_DEBUG_SYMBOLS OFF CACHE BOOL "" FORCE)
+set(USE_STATIC_MSVC_RUNTIME_LIBRARY OFF CACHE BOOL "" FORCE)
+set(CPP_EXCEPTIONS_ENABLED ON CACHE BOOL "" FORCE)
+set(CPP_RTTI_ENABLED ON CACHE BOOL "" FORCE)
+set(DEBUG_RENDERER_IN_DEBUG_AND_RELEASE OFF CACHE BOOL "" FORCE)
+set(PROFILER_IN_DEBUG_AND_RELEASE OFF CACHE BOOL "" FORCE)
+set(ENABLE_OBJECT_STREAM OFF CACHE BOOL "" FORCE)
+set(ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
+set(FLOATING_POINT_EXCEPTIONS_ENABLED OFF CACHE BOOL "" FORCE)
+set(USE_AVX512 OFF CACHE BOOL "" FORCE)
+set(USE_AVX2 OFF CACHE BOOL "" FORCE)
+set(USE_AVX OFF CACHE BOOL "" FORCE)
+set(USE_SSE4_1 OFF CACHE BOOL "" FORCE)
+set(USE_SSE4_2 OFF CACHE BOOL "" FORCE)
+set(USE_LZCNT OFF CACHE BOOL "" FORCE)
+set(USE_TZCNT OFF CACHE BOOL "" FORCE)
+set(USE_F16C OFF CACHE BOOL "" FORCE)
+set(USE_FMADD OFF CACHE BOOL "" FORCE)
+
+FetchContent_Declare(
+	JoltPhysics
+	URL "https://github.com/jrouwe/JoltPhysics/archive/refs/tags/v5.2.0.tar.gz"
+	SOURCE_SUBDIR "Build"
+	DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+FetchContent_MakeAvailable(JoltPhysics)
+
+target_link_libraries(liblove_node PRIVATE love_core Jolt)
 
 if(APPLE)
 	target_link_options(liblove_node PRIVATE "-undefined" "dynamic_lookup")
