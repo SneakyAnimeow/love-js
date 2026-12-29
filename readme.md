@@ -2,8 +2,8 @@
 
 [![CI workflow](https://github.com/SneakyAnimeow/love-js/actions/workflows/main.yml/badge.svg)](https://github.com/SneakyAnimeow/love-js/actions/workflows/main.yml)
 [![Wiki & API Docs](https://img.shields.io/badge/wiki-docs-EA316E?logo=readthedocs&logoColor=white)](https://sneakyanimeow.github.io/love-js/)
-[![npm](https://badgen.net/npm/v/@love-js/love?icon=npm&label=npm&color=cb3837)](https://www.npmjs.com/package/@love-js/love)
-[![Releases](https://badgen.net/github/release/SneakyAnimeow/love-js?icon=github&label=release)](https://github.com/SneakyAnimeow/love-js/releases)
+[![npm](https://img.shields.io/npm/v/%40love-js%2Flove?logo=npm&logoColor=white&label=npm&color=cb3837)](https://www.npmjs.com/package/@love-js/love)
+[![Releases](https://img.shields.io/github/v/release/SneakyAnimeow/love-js?logo=github&label=release)](https://github.com/SneakyAnimeow/love-js/releases)
 [![License: MIT + Zlib](https://img.shields.io/badge/license-MIT%20%2B%20Zlib-blue.svg)](#dual-licensing--attribution)
 [![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-339933?logo=nodejs&logoColor=white)](https://nodejs.org/)
 
